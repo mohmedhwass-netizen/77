@@ -1097,6 +1097,8 @@ button{cursor:pointer}
   white-space:nowrap;cursor:pointer;
 }
 .inst-send:disabled{opacity:.55;cursor:default}
+.inst-ts{width:100%;margin-top:7px}
+.inst-ts:empty{display:none}
 .inst-status{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.5;min-height:14px}
 .inst-preview{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:var(--text-sub)}
 .inst-preview img{width:40px;height:40px;object-fit:cover;border-radius:8px;border:1px solid var(--accent-border)}
@@ -2246,7 +2248,7 @@ ingestFromUrlOrMessage();
     <div class="inst-preview" id="instChatPreview" hidden></div>
     <div class="inst-compose-row">
       <button type="button" class="inst-attach" id="instChatAttach">📎 صورة</button>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGsjLtQYifcBfw3y" data-theme="dark" data-appearance="interaction-only"></div>
+      <div class="inst-ts" id="instTurnstile" data-sitekey="0x4AAAAAAGsjLtQYifcBfw3y"></div>
       <button type="submit" class="inst-send" id="instChatSend">إرسال</button>
     </div>
     <div class="inst-status" id="instChatStatus"></div>
@@ -2368,31 +2370,27 @@ ingestFromUrlOrMessage();
     stopPolling();
   }
 
-  var tsRendered = false;
+  var tsWidgetId = null;
   function ensureTurnstile(){
-    if(tsRendered) return true;
-    var el = document.querySelector('.cf-turnstile');
-    if(!el) return false;
-    if(window.turnstile && window.turnstile.render){
-      try{
-        window.turnstile.render(el, {
-          sitekey: el.getAttribute('data-sitekey'),
-          theme: 'dark',
-          language: 'ar',
-          appearance: 'interaction-only'
-        });
-        tsRendered = true;
-        return true;
-      }catch(_){ return false; }
-    }
-    return false;
+    if(tsWidgetId !== null) return true;
+    var el = document.getElementById('instTurnstile');
+    if(!el || !window.turnstile || !window.turnstile.render) return false;
+    try{
+      tsWidgetId = window.turnstile.render(el, {
+        sitekey: el.getAttribute('data-sitekey'),
+        theme: 'dark',
+        language: 'ar',
+        size: 'flexible'
+      });
+      return true;
+    }catch(_){ return false; }
   }
   function turnstileToken(){
     var el = document.querySelector('[name="cf-turnstile-response"]');
     return el && el.value ? el.value : '';
   }
   function resetTurnstile(){
-    try{ if(window.turnstile && window.turnstile.reset) window.turnstile.reset(); }catch(_){}
+    try{ if(window.turnstile && window.turnstile.reset && tsWidgetId !== null) window.turnstile.reset(tsWidgetId); }catch(_){}
   }
   function waitForToken(ms){
     return new Promise(function(resolve){
