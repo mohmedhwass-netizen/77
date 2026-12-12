@@ -2045,7 +2045,6 @@ function render(){
       ['الأوفر', Number(u.offer) ? `${fmt(u.offer)} جنيه` : ''],
       ['الحجز', bDate],
       ['الغرف', u.rooms ? `${u.rooms} غرف` : ''],
-      ['سنة/شهر البناء', [u.bYear, u.bMonth].filter(Boolean).join(' / ')],
       ['رقم المالك', u.owner],
       ['الصور', Array.isArray(u.photos) && u.photos.length ? `${u.photos.length} صورة` : ''],
       ['المستندات', Array.isArray(u.docs) && u.docs.length ? u.docs.map(d => d.name).join('، ') : ''],
