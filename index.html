@@ -13,6 +13,7 @@
 })();
 </script>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Outfit:wght@700;800;900&display=swap');
 
@@ -990,67 +991,120 @@ button{cursor:pointer}
   z-index:81;
   left:16px;
   bottom:78px;
-  width:min(340px,calc(100vw - 28px));
+  width:min(380px,calc(100vw - 28px));
+  max-height:min(72vh,600px);
+  display:flex;
+  flex-direction:column;
   background:var(--panel);
   border:1px solid var(--accent-border);
-  border-radius:16px;
+  border-radius:18px;
   box-shadow:0 18px 40px rgba(0,0,0,0.7), 0 0 22px var(--glow);
   overflow:hidden;
   transition:opacity .22s ease, transform .22s ease;
 }
-.inst-chat.is-hidden{opacity:0;transform:translateY(14px);pointer-events:none;visibility:hidden}
+.inst-chat.is-hidden{opacity:0;transform:translateY(16px);pointer-events:none;visibility:hidden}
 .inst-chat-head{
-  display:flex;align-items:center;gap:8px;
-  padding:9px 11px;
-  background:var(--panel2);
-  border-bottom:1px solid var(--accent-border);
+  display:flex;align-items:center;gap:9px;
+  padding:11px 13px;
+  background:var(--btn-grad);
+  color:var(--btn-text);
+  flex:0 0 auto;
 }
 .inst-chat-ava{
-  width:26px;height:26px;border-radius:9px;
+  width:28px;height:28px;border-radius:9px;
   display:grid;place-items:center;
-  background:rgba(37,211,102,0.12);
-  border:1px solid rgba(37,211,102,0.45);
+  background:rgba(0,0,0,0.16);
+  border:1px solid rgba(0,0,0,0.12);
+  flex:0 0 auto;
 }
+.inst-chat-ava svg{fill:currentColor;display:block}
 .inst-chat-who{display:flex;flex-direction:column;line-height:1.25;flex:1;min-width:0}
-.inst-chat-who b{font-size:12.5px;color:var(--white)}
-.inst-chat-who span{font-size:10.5px;color:var(--muted)}
+.inst-chat-who b{font-size:13.5px;font-weight:900}
+.inst-chat-who span{font-size:11px;opacity:.85;font-weight:700}
 .inst-chat-x{
-  border:1px solid rgba(148,163,184,0.28);
-  background:transparent;color:var(--text-sub);
-  width:24px;height:24px;border-radius:8px;
-  font-size:14px;line-height:1;display:grid;place-items:center;
+  border:1px solid rgba(0,0,0,0.18);
+  background:rgba(0,0,0,0.12);color:inherit;
+  width:27px;height:27px;border-radius:9px;
+  font-size:15px;line-height:1;display:grid;place-items:center;
+  flex:0 0 auto;font-family:inherit;
 }
-.inst-chat-x:hover{color:#fff;border-color:var(--accent)}
-.inst-chat-body{padding:10px 11px 11px}
-.inst-msg{
+.inst-chat-x:hover{background:rgba(0,0,0,0.24)}
+.inst-chat-body{
+  flex:1 1 auto;
+  overflow-y:auto;
+  padding:11px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  -webkit-overflow-scrolling:touch;
+}
+.inst-bubble{
+  max-width:86%;
+  align-self:flex-start;
+  border-radius:14px 14px 14px 5px;
+  padding:8px 11px;
+  font-size:12.5px;font-weight:700;line-height:1.65;
   background:var(--accent-soft);
   border:1px solid var(--accent-border);
-  border-radius:12px 12px 12px 4px;
-  padding:8px 10px;
-  font-size:12px;font-weight:700;line-height:1.65;color:var(--white);
+  color:var(--white);
+  white-space:pre-wrap;
+  word-break:break-word;
 }
-.inst-note{font-size:10.5px;color:var(--muted);margin:7px 2px 9px;line-height:1.5}
-.inst-row{display:flex;gap:6px;align-items:center}
-.inst-row input{
-  flex:1;min-width:0;
+.inst-bubble.me{
+  align-self:flex-end;
+  background:var(--btn-grad);
+  color:var(--btn-text);
+  border:0;
+  border-radius:14px 14px 5px 14px;
+}
+.inst-bubble img{max-width:100%;border-radius:10px;display:block;margin-top:6px}
+.inst-compose{
+  flex:0 0 auto;
+  border-top:1px solid var(--accent-border);
+  background:var(--panel2);
+  padding:9px 10px 8px;
+}
+.inst-compose textarea{
+  width:100%;
+  min-height:42px;max-height:104px;
+  resize:none;
   border:1px solid rgba(148,163,184,0.24);
-  border-radius:10px;
+  border-radius:12px;
   background:var(--input-bg);
   color:var(--white);
-  padding:8px 10px;
-  font-size:12px;font-weight:700;
+  padding:9px 11px;
+  font-family:inherit;font-size:12.5px;font-weight:700;
+  line-height:1.5;
 }
-.inst-row input:focus{outline:none;border-color:var(--accent)}
-.inst-row button{
-  display:inline-flex;align-items:center;
-  border:1px solid #25d366;
-  background:#25d366;
-  color:#04240f;
-  border-radius:10px;
-  padding:8px 12px;
-  font-size:12px;font-weight:900;white-space:nowrap;
+.inst-compose textarea:focus{outline:none;border-color:var(--accent)}
+.inst-compose-row{display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap}
+.inst-attach{
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--accent-border);
+  background:transparent;color:var(--text-sub);
+  border-radius:10px;padding:8px 10px;
+  font-family:inherit;font-size:11.5px;font-weight:800;
+  white-space:nowrap;cursor:pointer;
 }
-.inst-row button:hover{filter:brightness(1.08)}
+.inst-attach:hover{color:var(--white);border-color:var(--accent)}
+.inst-send{
+  margin-inline-start:auto;
+  display:inline-flex;align-items:center;gap:5px;
+  border:0;border-radius:10px;
+  background:var(--btn-grad);color:var(--btn-text);
+  padding:8px 15px;
+  font-family:inherit;font-size:12px;font-weight:900;
+  white-space:nowrap;cursor:pointer;
+}
+.inst-send:disabled{opacity:.55;cursor:default}
+.inst-status{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.5;min-height:14px}
+.inst-preview{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:var(--text-sub)}
+.inst-preview img{width:40px;height:40px;object-fit:cover;border-radius:8px;border:1px solid var(--accent-border)}
+.inst-preview button{
+  border:1px solid rgba(248,113,113,0.45);background:transparent;color:#fca5a5;
+  border-radius:8px;width:24px;height:24px;font-size:13px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;font-family:inherit;
+}
 .inst-fab{
   position:fixed;
   z-index:82;
@@ -1079,12 +1133,15 @@ button{cursor:pointer}
 .inst-fab.is-hidden{opacity:0;transform:translateY(10px);pointer-events:none;visibility:hidden}
 @media(max-width:680px){
   .inst-btn{padding:6px 9px;font-size:11.5px;gap:4px}
-  .inst-chat{left:8px;right:8px;bottom:72px;width:auto;max-height:40vh;overflow:auto}
-  .inst-chat-head{padding:6px 9px}
-  .inst-chat-body{padding:7px 9px 8px}
-  .inst-msg{font-size:11px;line-height:1.5;padding:6px 8px;border-radius:10px 10px 10px 3px}
-  .inst-row input{padding:7px 9px;font-size:11.5px}
-  .inst-row button{padding:7px 10px;font-size:11.5px}
+  .inst-chat{
+    left:0;right:0;top:0;bottom:0;
+    width:auto;max-height:none;height:100vh;height:100dvh;
+    border-radius:0;border:0;
+  }
+  .inst-chat.is-hidden{transform:translateY(24px)}
+  .inst-chat-head{padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top))}
+  .inst-chat-body{padding:12px 12px 14px}
+  .inst-compose{padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
   .inst-fab{left:12px;bottom:12px;padding:10px 15px;font-size:12.5px}
   body{padding-bottom:84px}
 }
@@ -2177,66 +2234,278 @@ render();
 ingestFromUrlOrMessage();
 </script>
 
-<div class="inst-chat" id="instChat" role="dialog" aria-label="إنستنكت على واتساب">
+<div class="inst-chat is-hidden" id="instChat" role="dialog" aria-label="إنستنكت">
   <div class="inst-chat-head">
-    <span class="inst-chat-ava" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/></svg></span>
-    <div class="inst-chat-who"><b>إنستنكت</b><span>واتساب · بيرد عليك هناك</span></div>
+    <span class="inst-chat-ava" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:15px;height:15px"><path d="M12 3.2c-5.06 0-9.16 3.3-9.16 7.37 0 2.32 1.32 4.4 3.4 5.75l-.62 4.16a.6.6 0 0 0 .88.61l4.44-2.33c.35.04.7.06 1.06.06 5.06 0 9.16-3.3 9.16-7.37S17.06 3.2 12 3.2Zm-4.6 8.6a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Zm4.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Zm4.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Z"/></svg></span>
+    <div class="inst-chat-who"><b>إنستنكت</b><span>بيرد خلال دقيقة أو دقيقتين</span></div>
     <button type="button" class="inst-chat-x" id="instChatClose" aria-label="إغلاق">×</button>
   </div>
-  <div class="inst-chat-body">
-    <div class="inst-msg">أهلاً 👋 أنا إنستنكت. ابعتلي رسالة الشقة — المساحة، الدور، المدفوع، الأوفر، التوتل ورقم المالك — وأنا أضيفها للموقع. الردود بتوصلك على واتساب، مش جوه الصفحة دي.</div>
-    <div class="inst-row">
-      <input id="instChatInput" type="text" placeholder="اكتب رسالتك..." autocomplete="off" aria-label="رسالتك لإنستنكت">
-      <button type="button" id="instChatSend"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:13px;height:13px;fill:currentColor;vertical-align:-2px;margin-inline-end:4px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/></svg>إرسال</button>
+  <div class="inst-chat-body" id="instChatBody"></div>
+  <form class="inst-compose" id="instCompose" autocomplete="off">
+    <textarea id="instChatInput" rows="1" maxlength="1500" placeholder="اكتب رسالتك لإنستنكت..."></textarea>
+    <div class="inst-preview" id="instChatPreview" hidden></div>
+    <div class="inst-compose-row">
+      <button type="button" class="inst-attach" id="instChatAttach">📎 صورة</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGsjLtQYifcBfw3y" data-theme="dark" data-appearance="interaction-only"></div>
+      <button type="submit" class="inst-send" id="instChatSend">إرسال</button>
     </div>
-  </div>
+    <div class="inst-status" id="instChatStatus"></div>
+  </form>
 </div>
 
 <button type="button" class="inst-fab" id="instFab" aria-label="كلّم إنستنكت" title="كلّم إنستنكت"><span>كلّم إنستنكت</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2c-5.06 0-9.16 3.3-9.16 7.37 0 2.32 1.32 4.4 3.4 5.75l-.62 4.16a.6.6 0 0 0 .88.61l4.44-2.33c.35.04.7.06 1.06.06 5.06 0 9.16-3.3 9.16-7.37S17.06 3.2 12 3.2Zm-4.6 8.6a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Zm4.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Zm4.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Z"/></svg></button>
 
 <script>
-/* Instinct chat handoff: everything opens WhatsApp with the text pre-filled. No backend. */
+/* In-site chat with Instinct. Text and photos go to the worker; replies are polled back. */
 (function(){
-  var WA_NUMBER = '16508702892';
-  function openWa(text){
-    var t = (text || '').trim();
-    var url = 'https://wa.me/' + WA_NUMBER + (t ? ('?text=' + encodeURIComponent(t)) : '');
-    window.open(url, '_blank', 'noopener');
-  }
-  var topBtn = document.getElementById('instTopBtn');
-  if(topBtn){
-    topBtn.onclick = function(){
-      openWa('');
-    };
-  }
+  var BASE = 'https://hafz-chat.ffdogo56.workers.dev';
+  var THREAD_KEY = 'noor_chat_thread_v1';
+  var SENT_KEY = 'noor_chat_sent_v1';
+  var POLL_MS = 12000;
+
   var chat = document.getElementById('instChat');
-  if(!chat) return;
   var fab = document.getElementById('instFab');
+  var body = document.getElementById('instChatBody');
+  var form = document.getElementById('instCompose');
   var input = document.getElementById('instChatInput');
-  var send = document.getElementById('instChatSend');
-  var close = document.getElementById('instChatClose');
+  var sendBtn = document.getElementById('instChatSend');
+  var closeBtn = document.getElementById('instChatClose');
+  var attachBtn = document.getElementById('instChatAttach');
+  var fileInput = null;
+  var preview = document.getElementById('instChatPreview');
+  var statusEl = document.getElementById('instChatStatus');
+  if(!chat || !fab || !body || !form) return;
 
-  function hide(){
-    chat.classList.add('is-hidden');
-    if(fab) fab.classList.remove('is-hidden');
+  var threadId = '';
+  try{
+    threadId = localStorage.getItem(THREAD_KEY) || '';
+    if(!threadId){
+      threadId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : 't' + Date.now() + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(THREAD_KEY, threadId);
+    }
+  }catch(_){ threadId = 't' + Date.now() + Math.random().toString(36).slice(2, 10); }
+
+  var lastReplyId = 0;
+  var pollTimer = null;
+  var historyLoaded = false;
+  var pendingImage = null;
+  var sending = false;
+
+  function status(msg){ if(statusEl) statusEl.textContent = msg || ''; }
+
+  function bubble(text, mine, imageUrl){
+    var d = document.createElement('div');
+    d.className = 'inst-bubble' + (mine ? ' me' : '');
+    if(text){ var t = document.createElement('div'); t.textContent = text; d.appendChild(t); }
+    if(imageUrl){ var im = document.createElement('img'); im.src = imageUrl; im.alt = 'صورة'; im.loading = 'lazy'; d.appendChild(im); }
+    body.appendChild(d);
+    body.scrollTop = body.scrollHeight;
   }
-  function show(){
+
+  function greeting(){
+    bubble('أهلاً 👋 أنا إنستنكت. ابعتلي رسالة الشقة — المساحة، الدور، المدفوع، الأوفر، التوتل ورقم المالك — وأنا أضيفها للموقع. تقدر ترفق صورة كمان.', false);
+  }
+
+  function loadSent(){
+    try{ var v = JSON.parse(localStorage.getItem(SENT_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(_){ return []; }
+  }
+  function saveSent(list){
+    try{ localStorage.setItem(SENT_KEY, JSON.stringify(list.slice(-80))); }catch(_){}
+  }
+
+  function imageUrlFor(id){ return BASE + '/api/image?id=' + encodeURIComponent(id) + '&thread_id=' + encodeURIComponent(threadId); }
+
+  function renderHistory(){
+    body.innerHTML = '';
+    greeting();
+    loadSent().forEach(function(m){
+      bubble(m.t || '', true, m.i ? imageUrlFor(m.i) : null);
+    });
+  }
+
+  function fetchReplies(after){
+    return fetch(BASE + '/api/replies?thread_id=' + encodeURIComponent(threadId) + '&after=' + (after || 0), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(!j || !j.ok) return;
+        (j.messages || []).forEach(function(m){
+          bubble(m.text || '', false, m.image_url ? (BASE + m.image_url) : null);
+        });
+        if(typeof j.last === 'number' && j.last > lastReplyId) lastReplyId = j.last;
+      })
+      .catch(function(){});
+  }
+
+  function startPolling(){
+    stopPolling();
+    pollTimer = setInterval(function(){
+      if(document.visibilityState !== 'visible') return;
+      if(chat.classList.contains('is-hidden')) return;
+      fetchReplies(lastReplyId);
+    }, POLL_MS);
+  }
+  function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+
+  function openSheet(){
     chat.classList.remove('is-hidden');
-    if(fab) fab.classList.add('is-hidden');
-    if(input) input.focus();
+    fab.classList.add('is-hidden');
+    if(!historyLoaded){ renderHistory(); historyLoaded = true; fetchReplies(0); }
+    startPolling();
+    status('');
+    setTimeout(function(){ try{ input.focus(); }catch(_){} }, 120);
   }
-  hide();
-  if(fab) fab.onclick = show;
-  if(close) close.onclick = hide;
+  function closeSheet(){
+    chat.classList.add('is-hidden');
+    fab.classList.remove('is-hidden');
+    stopPolling();
+  }
 
-  function submit(){
-    var typed = input ? input.value.trim() : '';
-    openWa(typed);
-    if(input) input.value = '';
+  function turnstileToken(){
+    var el = document.querySelector('[name="cf-turnstile-response"]');
+    return el && el.value ? el.value : '';
   }
-  if(send) send.onclick = submit;
-  if(input) input.addEventListener('keydown', function(e){
-    if(e.key === 'Enter'){ e.preventDefault(); submit(); }
+  function resetTurnstile(){
+    try{ if(window.turnstile && window.turnstile.reset) window.turnstile.reset(); }catch(_){}
+  }
+  function waitForToken(ms){
+    return new Promise(function(resolve){
+      var t0 = Date.now();
+      (function tick(){
+        var v = turnstileToken();
+        if(v) return resolve(v);
+        if(Date.now() - t0 > ms) return resolve('');
+        setTimeout(tick, 250);
+      })();
+    });
+  }
+
+  function b64(bytes){
+    var bin = '', step = 8192;
+    for(var i = 0; i < bytes.length; i += step){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function compressForChat(file){
+    return createImageBitmap(file).then(function(bmp){
+      var scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+      var q = 0.72, blob = null, i = 0;
+      function step(){
+        var w = Math.max(1, Math.round(bmp.width * scale));
+        var h = Math.max(1, Math.round(bmp.height * scale));
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(bmp, 0, 0, w, h);
+        return new Promise(function(res){ c.toBlob(res, 'image/jpeg', q); }).then(function(b){
+          blob = b;
+          if(!blob) return null;
+          if(blob.size <= 780000 || i >= 5) return blob;
+          i++;
+          if(scale > 0.35) scale *= 0.8; else q = Math.max(0.45, q - 0.08);
+          return step();
+        });
+      }
+      return step().then(function(b){
+        if(!b) return null;
+        return b.arrayBuffer().then(function(buf){
+          return { mime:'image/jpeg', data: b64(new Uint8Array(buf)), size: b.size, preview: URL.createObjectURL(b) };
+        });
+      });
+    }).catch(function(){ return null; });
+  }
+
+  function showPreview(){
+    if(!preview) return;
+    if(!pendingImage){ preview.hidden = true; preview.innerHTML = ''; return; }
+    preview.hidden = false;
+    preview.innerHTML = '';
+    var im = document.createElement('img'); im.src = pendingImage.preview; im.alt = 'صورة مرفقة';
+    var label = document.createElement('span'); label.textContent = 'صورة جاهزة للإرسال';
+    var rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label','مسح الصورة');
+    rm.onclick = function(){ clearImage(); };
+    preview.appendChild(im); preview.appendChild(label); preview.appendChild(rm);
+  }
+  function clearImage(){
+    if(pendingImage && pendingImage.preview){ try{ URL.revokeObjectURL(pendingImage.preview); }catch(_){} }
+    pendingImage = null; showPreview();
+  }
+
+  function ensureFileInput(){
+    if(fileInput) return fileInput;
+    fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/jpeg,image/png,image/webp';
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+    fileInput.onchange = function(){
+      var f = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if(!f) return;
+      status('⏳ بجهز الصورة...');
+      compressForChat(f).then(function(img){
+        if(!img){ status('مش قادر أقرا الصورة دي، جرّب صورة تانية.'); return; }
+        pendingImage = img;
+        showPreview();
+        status(img.size > 780000 ? 'الصورة كبيرة شوية، هتتبعت زي ما هي.' : '');
+      });
+    };
+    return fileInput;
+  }
+
+  function send(){
+    if(sending) return;
+    var text = (input.value || '').trim();
+    if(!text && !pendingImage){ status('اكتب رسالة أو ارفق صورة الأول.'); return; }
+    sending = true;
+    sendBtn.disabled = true;
+    status('⏳ بتحقق وبتبعت...');
+    waitForToken(7000).then(function(token){
+      if(!token) throw new Error('turnstile');
+      var payload = { thread_id: threadId, text: text, turnstile: token };
+      if(pendingImage) payload.image = { mime: pendingImage.mime, data: pendingImage.data };
+      return fetch(BASE + '/api/send', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      }).then(function(r){ return r.json(); });
+    }).then(function(j){
+      if(j && j.ok){
+        bubble(text, true, pendingImage ? pendingImage.preview : null);
+        var sent = loadSent();
+        sent.push({ t: text, i: j.image_id || null, at: Date.now() });
+        saveSent(sent);
+        input.value = '';
+        clearImage();
+        status('✓ وصلت. الرد بيوصلك هنا خلال دقيقة أو دقيقتين.');
+        resetTurnstile();
+        fetchReplies(lastReplyId);
+      } else {
+        status((j && j.message) || 'حصلت مشكلة في الإرسال، جرّب تاني.');
+        resetTurnstile();
+      }
+    }).catch(function(e){
+      status(e && e.message === 'turnstile'
+        ? 'التحقق الأمني لسه مخلصش. استنى لحظة وجرّب تاني.'
+        : 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني.');
+      resetTurnstile();
+    }).then(function(){
+      sending = false;
+      sendBtn.disabled = false;
+    });
+  }
+
+  fab.onclick = openSheet;
+  if(closeBtn) closeBtn.onclick = closeSheet;
+  if(attachBtn) attachBtn.onclick = function(){ ensureFileInput().click(); };
+  form.onsubmit = function(e){ e.preventDefault(); send(); };
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+  });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible' && !chat.classList.contains('is-hidden')) fetchReplies(lastReplyId);
   });
 })();
 </script>
