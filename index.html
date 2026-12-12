@@ -321,14 +321,6 @@ button{cursor:pointer}
 
 .top-left-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-.ro-banner{
-  display:flex;align-items:center;gap:7px;
-  margin:0 0 10px;padding:9px 13px;
-  border:1px solid var(--accent-border);border-radius:12px;
-  background:var(--accent-soft);color:var(--text-sub);
-  font-size:11.5px;font-weight:800;line-height:1.5;
-}
-.ro-banner.hidden{display:none}
 body.is-readonly .add-tile,
 body.is-readonly [data-edit],
 body.is-readonly [data-del]{display:none!important}
@@ -1304,8 +1296,6 @@ body.is-readonly [data-del]{display:none!important}
     </div>
   </header>
 
-  <div class="ro-banner hidden" id="roBanner">👁️ الموقع للقراءة فقط على الجهاز ده.</div>
-
   <section class="hero" id="heroBanner" aria-label="NOOR CITY">
     <div class="diagonal-beam"></div>
     <div class="hero-spotlight" id="heroSpotlight"></div>
@@ -1717,8 +1707,6 @@ function saveOwnerKey(k){
   setReadOnlyUI();
 }
 function setReadOnlyUI(){
-  const banner = $('roBanner');
-  if(banner) banner.classList.toggle('hidden', !readOnly);
   document.body.classList.toggle('is-readonly', readOnly);
   ['openAdd','quickAddBtn'].forEach(id => { const el = $(id); if(el) el.style.display = readOnly ? 'none' : ''; });
 }
