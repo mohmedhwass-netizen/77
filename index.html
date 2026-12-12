@@ -1781,14 +1781,15 @@ async function claimFromHash(){
         claimed = true;
       }else{
         const msg = apiError(res.data, 'كود التفعيل مش مقبول.');
-        await openDialog({ title: 'تفعيل الجهاز', message: msg, withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+        openDialog({ title: 'تفعيل الجهاز', message: msg, withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
       }
     }catch(_){
-      await openDialog({ title: 'تفعيل الجهاز', message: 'مش قادر أوصل للسيرفر دلوقتي. جرّب تفتح اللينك تاني بعد شوية.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+      openDialog({ title: 'تفعيل الجهاز', message: 'مش قادر أوصل للسيرفر دلوقتي. جرّب تفتح اللينك تاني بعد شوية.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
     }
   }
   if(claimed || code || directKey){
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
+    if(location.hash){ try{ location.hash = ''; }catch(_){} }
   }
   if(claimed){
     setReadOnlyUI();
