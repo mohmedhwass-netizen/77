@@ -975,6 +975,14 @@ body.is-readonly [data-del]{display:none!important}
 }
 
 
+.paste-box{margin-bottom:12px}
+.paste-box textarea{
+  width:100%;border:1px solid rgba(148,163,184,0.24);border-radius:10px;
+  background:var(--input-bg);color:var(--white);padding:9px 11px;
+  font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.5;resize:vertical;
+}
+.paste-box textarea:focus{outline:none;border-color:var(--accent)}
+.paste-btn{margin-top:7px;width:100%}
 .q-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .q-chips.hidden{display:none}
 .q-chip{
@@ -1477,6 +1485,12 @@ body.is-readonly [data-del]{display:none!important}
   <div class="modalbox">
     <div class="modalhead"><h2 id="modalTitle">＋ إضافة وحدة جديدة</h2><button type="button" class="close" id="closeModal" aria-label="إغلاق">×</button></div>
     <form id="unitForm">
+      <div class="field paste-box">
+        <label for="pasteMsg">الصق رسالة الشقة (اختياري)</label>
+        <textarea id="pasteMsg" rows="2" placeholder="الصق رسالة الشقة هنا وأنا أعبّي الحقول — راجعها قبل الحفظ"></textarea>
+        <button type="button" class="softbtn paste-btn" id="parsePasteBtn">تعبئة الحقول من الرسالة</button>
+      </div>
+
       <div class="field">
         <label style="justify-content:flex-start;color:#bae6fd;font-size:14px;margin-bottom:8px">1. اختر نوع الوحدة أولاً:</label>
         <div class="choice-boxes-3" id="mTypeBoxes">
@@ -2040,33 +2054,112 @@ function formatBooking(u){
   return [mText, yText].filter(Boolean).join(' / ');
 }
 
-function buildAd(u, mode='short'){
-  const title = `${u.type || 'وحدة'}${u.rooms ? ` ${u.rooms} غرف` : ''} للبيع في مدينة نور 🏙️`;
-  const bDate = formatBooking(u);
-  const waLink = u.owner ? `https://wa.me/2${u.owner.replace(/\D/g,'').replace(/^2/,'')}` : '';
-  if(mode === 'short'){
-    return [
-      `✨ ${title}`,
-      u.area ? `📐 المساحة: ${fmt(u.area)} م²` : '',
-      u.paid !== '' && u.paid !== undefined ? `💰 المدفوع: ${fmt(u.paid)} ج` : '',
-      u.offer !== '' && u.offer !== undefined ? `🔥 الأوفر: ${fmt(u.offer)} ج` : '',
-      u.total !== '' && u.total !== undefined ? `💵 التوتل: ${fmt(u.total)} ج` : '',
-      u.owner ? `📞 واتساب: ${u.owner}` : ''
-    ].filter(Boolean).join('\n');
+function parsePropertyText(rawText = "") {
+  const text = String(rawText).replace(/\*/g, "");
+  const matchNumber = (patterns) => {
+    for (const re of patterns) {
+      const m = text.match(re);
+      const raw = m ? (m[1] || m[2] || "") : "";
+      if (raw) {
+        const cleaned = raw.replace(/,/g, "").trim();
+        const num = Number(cleaned);
+        if (!Number.isNaN(num)) return num;
+      }
+    }
+    return null;
+  };
+  const area = matchNumber([/(?:شقة|استوديو|فيلا)?\s*(\d{2,4})\s*(?:متر|م²|م\b)/i]);
+  const paid = matchNumber([/مدفوع[:\s]*([\d,]+)/i]);
+  const offer = matchNumber([/(?:الأوفر|أوفر)[:\s]*([\d,]+)/i]);
+  const total = matchNumber([/([\d,]+)\s*وتستلم/i, /(?:إجمالي|توتال|الإجمالي)[:\s]*([\d,]+)/i]);
+  const phoneMatch = text.match(/\b(01[0125]\d{8})\b/);
+  const owner = phoneMatch ? phoneMatch[1] : "";
+  const yearMatch = text.match(/(?:سنة|20)\s*(2\d)\b/);
+  const bYear = yearMatch ? Number(yearMatch[1]) : null;
+  const monthsMap = {
+    يناير: 1, فبراير: 2, مارس: 3, أبريل: 4, ابريل: 4, مايو: 5, يونيو: 6,
+    يوليو: 7, أغسطس: 8, اغسطس: 8, سبتمبر: 9, أكتوبر: 10, اكتوبر: 10, نوفمبر: 11, ديسمبر: 12
+  };
+  let bMonth = null;
+  for (const [name, num] of Object.entries(monthsMap)) {
+    if (text.includes(name)) { bMonth = num; break; }
   }
-  return [
-    `🌟 فرصة مميزة في مدينة نور - طلعت مصطفى 🌟`,
-    `🏠 النوع: ${u.type || 'وحدة'}${u.rooms ? ` (${u.rooms} غرف)` : ''}`,
-    u.area ? `📐 المساحة: ${fmt(u.area)} متر مربع` : '',
-    bDate ? `📅 تاريخ الحجز: ${bDate}` : '',
-    `━━━━━━━━━━━━━━━`,
-    u.paid !== '' && u.paid !== undefined ? `✅ إجمالي المدفوع: ${fmt(u.paid)} جنيه` : '',
-    u.offer !== '' && u.offer !== undefined ? `💎 المطلوب (الأوفر): ${fmt(u.offer)} جنيه` : '',
-    u.total !== '' && u.total !== undefined ? `🏦 إجمالي سعر الوحدة (التوتل): ${fmt(u.total)} جنيه` : '',
-    u.description ? `📝 التفاصيل: ${u.description}` : '',
-    `━━━━━━━━━━━━━━━`,
-    u.owner ? `📲 للتواصل والمعاينة واتساب مباشرة:\n${u.owner}\n${waLink}` : ''
+  const savingMatch = text.match(/(?:هتوفر|توفر)[^\n.]+/i);
+  const savingHighlight = savingMatch ? savingMatch[0].trim() : "";
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const extraNotes = lines
+    .filter((line) =>
+      /استلام|دور|تميّز|تميز|قسط|سنة|سنه/i.test(line) &&
+      !/^مدفوع|^الأوفر|^أوفر|وتستلم|01[0125]\d{8}/i.test(line)
+    )
+    .join(" — ");
+  const location = /نور/.test(text) ? "مدينة نور" : "";
+  return {
+    type: /فيلا/.test(text) ? "فيلا" : /استوديو/.test(text) ? "استوديو" : "شقة",
+    area, location, paid, offer, total, bMonth, bYear, owner, savingHighlight,
+    description: extraNotes
+  };
+}
+
+const fmtAr = n => (typeof n === 'number' && !Number.isNaN(n) ? n.toLocaleString('ar-EG') : '');
+
+/* Ad text follows the wording Mohamed wrote for parsePropertyText / buildAdsFromRawText.
+   Units are already structured, so we build the same shape the parser returns instead of re-parsing text. */
+function unitToAdShape(u){
+  const desc = String(u.description || '').trim();
+  return {
+    type: u.type || 'شقة',
+    area: Number(digitsOnly(u.area)) || null,
+    location: 'مدينة نور',
+    paid: Number(digitsOnly(u.paid)) || null,
+    offer: Number(digitsOnly(u.offer)) || null,
+    total: Number(digitsOnly(u.total)) || null,
+    bMonth: u.bMonth ? Number(u.bMonth) : null,
+    bYear: u.bYear ? Number('20' + String(u.bYear).slice(-2)) : null,
+    owner: String(u.owner || '').trim(),
+    savingHighlight: '',
+    description: desc.length > 160 ? desc.slice(0, 160).trim() + '…' : desc
+  };
+}
+
+function buildAd(u, mode='short'){
+  const shape = unitToAdShape(u);
+  const areaTxt = shape.area ? `${shape.area} م²` : '';
+  const paidTxt = fmtAr(shape.paid);
+  const offerTxt = fmtAr(shape.offer);
+  const totalTxt = fmtAr(shape.total);
+  const keyStats = [
+    paidTxt ? `مدفوع ${paidTxt}` : '',
+    offerTxt ? `أوفر ${offerTxt}` : '',
+    totalTxt ? `استلام ${totalTxt}` : ''
+  ].filter(Boolean).join(' / ');
+
+  const shortAd = [
+    `⚡ لقطة في ${shape.location || 'نور'}: ${shape.type} ${areaTxt}${shape.description ? ` — ${shape.description}` : ''}${keyStats ? ` (${keyStats})` : ''}${shape.savingHighlight ? ` — ${shape.savingHighlight}!` : ''}`,
+    shape.owner ? `📲 الحقها قبل ما تطير: ${shape.owner}` : ''
   ].filter(Boolean).join('\n');
+
+  const detailBullets = [
+    areaTxt ? `• الوحدة والموقع: ${shape.type} ${areaTxt} — ${shape.location || 'مدينة نور'}` : '',
+    shape.description ? `• التفاصيل: ${shape.description}` : '',
+    paidTxt ? `• المدفوع: ${paidTxt} جنيه` : '',
+    offerTxt ? `• الأوفر: ${offerTxt} جنيه` : '',
+    totalTxt ? `• إجمالي الاستلام: ${totalTxt} جنيه` : '',
+    shape.savingHighlight ? `• ميزة السعر: ${shape.savingHighlight}` : ''
+  ].filter(Boolean).join('\n');
+
+  const longAd = [
+    `🚨 صفقة مش بتتكرر في ${shape.location || 'مدينة نور'}... ${shape.type} ${areaTxt} هتخطف عينك من أول ثانية! 🚨`,
+    shape.savingHighlight
+      ? `الفرصة هنا واضحة وصريحة: ${shape.savingHighlight} مقارنة بالسوق، واللي بيسبق في الحاجات دي بياخد ميزة مش بتتكرر.`
+      : `فرصة حقيقية في ${shape.location || 'مدينة نور'} للي بيدور على خطوة محسوبة صح قبل ما الأسعار تتحرك.`,
+    detailBullets ? `تفاصيل الشقة:\n${detailBullets}` : '',
+    shape.owner
+      ? `🔥 متستناش الفرصة تروح لغيرك — كلّمنا فوراً على: ${shape.owner}`
+      : `🔥 تواصل فوراً قبل ما الفرصة تروح لغيرك!`
+  ].filter(Boolean).join('\n\n');
+
+  return mode === 'long' ? longAd : shortAd;
 }
 
 function updateModalAdPreview(){
@@ -2182,6 +2275,36 @@ $('mTypeBoxes').onclick = e => {
   if(modalType !== 'فيلا' && modalType !== 'تاون هاوس') modalQ = '';
   syncQChips();
   updateModalAdPreview();
+};
+
+$('parsePasteBtn').onclick = () => {
+  const raw = ($('pasteMsg') ? $('pasteMsg').value : '').trim();
+  if(!raw){ $('status').textContent = 'الصق رسالة الشقة الأول.'; return; }
+  const parsed = parsePropertyText(raw);
+  if(parsed.type){
+    modalType = parsed.type;
+    syncUI('mTypeBoxes', 'data-type', modalType);
+    $('stepDetails').classList.remove('hidden');
+    if(modalType !== 'فيلا') modalQ = '';
+    syncQChips();
+  }
+  if(parsed.area) $('area').value = groupNum(parsed.area);
+  if(parsed.paid) $('paid').value = groupNum(parsed.paid);
+  if(parsed.offer) $('offer').value = groupNum(parsed.offer);
+  if(parsed.total) $('total').value = groupNum(parsed.total);
+  if(parsed.owner) $('owner').value = parsed.owner;
+  if(parsed.description) $('description').value = parsed.description;
+  if(parsed.bYear){
+    const y = String(parsed.bYear).slice(-2);
+    if($('mYearBoxes').querySelector('[data-year="' + y + '"]')){ modalYear = y; syncUI('mYearBoxes', 'data-year', modalYear); }
+  }
+  if(parsed.bMonth){
+    const m = String(parsed.bMonth);
+    if($('bMonth').querySelector('option[value="' + m + '"]')) $('bMonth').value = m;
+  }
+  ['area','total','paid','offer'].forEach(k => updateWords($(k)));
+  updateModalAdPreview();
+  $('status').textContent = 'تم تعبئة الحقول من الرسالة — راجعها قبل الحفظ.';
 };
 
 function syncQChips(){
