@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>حفظ — مدينة نور</title>
+<script>
+(function(){
+  var T = ['emerald-depth','royal-indigo','platinum-silver','sky'];
+  var pick = T[Math.floor(Math.random() * T.length)];
+  document.documentElement.setAttribute('data-theme', pick);
+  window.__noorTheme = pick;
+})();
+</script>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Outfit:wght@700;800;900&display=swap');
@@ -963,6 +971,97 @@ button{cursor:pointer}
   .add-tile{min-height:120px}
   .booking-row{grid-template-columns:1fr}
 }
+
+/* ===== Instinct chat: WhatsApp handoff (no backend) ===== */
+.inst-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(37,211,102,0.12);
+  border:1px solid rgba(37,211,102,0.45);
+  border-radius:12px;
+  padding:7px 12px;
+  color:#25d366;
+  font-size:12.5px;font-weight:800;white-space:nowrap;
+  transition:.2s;
+}
+.inst-btn svg{width:14px;height:14px;fill:currentColor;display:block}
+.inst-btn:hover{background:rgba(37,211,102,0.22);color:#5cf29c;border-color:#25d366;box-shadow:0 0 14px rgba(37,211,102,0.35)}
+.inst-chat{
+  position:fixed;
+  z-index:80;
+  left:16px;
+  bottom:16px;
+  width:min(340px,calc(100vw - 28px));
+  background:var(--panel);
+  border:1px solid var(--accent-border);
+  border-radius:16px;
+  box-shadow:0 18px 40px rgba(0,0,0,0.7), 0 0 22px var(--glow);
+  overflow:hidden;
+  transition:opacity .22s ease, transform .22s ease;
+}
+.inst-chat.is-hidden{opacity:0;transform:translateY(14px);pointer-events:none;visibility:hidden}
+.inst-chat-head{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 11px;
+  background:var(--panel2);
+  border-bottom:1px solid var(--accent-border);
+}
+.inst-chat-ava{
+  width:26px;height:26px;border-radius:9px;
+  display:grid;place-items:center;
+  background:rgba(37,211,102,0.12);
+  border:1px solid rgba(37,211,102,0.45);
+}
+.inst-chat-who{display:flex;flex-direction:column;line-height:1.25;flex:1;min-width:0}
+.inst-chat-who b{font-size:12.5px;color:var(--white)}
+.inst-chat-who span{font-size:10.5px;color:var(--muted)}
+.inst-chat-x{
+  border:1px solid rgba(148,163,184,0.28);
+  background:transparent;color:var(--text-sub);
+  width:24px;height:24px;border-radius:8px;
+  font-size:14px;line-height:1;display:grid;place-items:center;
+}
+.inst-chat-x:hover{color:#fff;border-color:var(--accent)}
+.inst-chat-body{padding:10px 11px 11px}
+.inst-msg{
+  background:var(--accent-soft);
+  border:1px solid var(--accent-border);
+  border-radius:12px 12px 12px 4px;
+  padding:8px 10px;
+  font-size:12px;font-weight:700;line-height:1.65;color:var(--white);
+}
+.inst-note{font-size:10.5px;color:var(--muted);margin:7px 2px 9px;line-height:1.5}
+.inst-row{display:flex;gap:6px;align-items:center}
+.inst-row input{
+  flex:1;min-width:0;
+  border:1px solid rgba(148,163,184,0.24);
+  border-radius:10px;
+  background:var(--input-bg);
+  color:var(--white);
+  padding:8px 10px;
+  font-size:12px;font-weight:700;
+}
+.inst-row input:focus{outline:none;border-color:var(--accent)}
+.inst-row button{
+  display:inline-flex;align-items:center;
+  border:1px solid #25d366;
+  background:#25d366;
+  color:#04240f;
+  border-radius:10px;
+  padding:8px 12px;
+  font-size:12px;font-weight:900;white-space:nowrap;
+}
+.inst-row button:hover{filter:brightness(1.08)}
+body.inst-chat-open{padding-bottom:52px}
+@media(max-width:680px){
+  .inst-btn{padding:6px 9px;font-size:11.5px;gap:4px}
+  .inst-chat{left:8px;right:8px;bottom:8px;width:auto;max-height:40vh;overflow:auto}
+  .inst-chat-head{padding:6px 9px}
+  .inst-chat-body{padding:7px 9px 8px}
+  .inst-msg{font-size:11px;line-height:1.5;padding:6px 8px;border-radius:10px 10px 10px 3px}
+  .inst-row input{padding:7px 9px;font-size:11.5px}
+  .inst-row button{padding:7px 10px;font-size:11.5px}
+  body.inst-chat-open{padding-bottom:170px}
+}
 </style>
 </head>
 <body>
@@ -1028,6 +1127,7 @@ button{cursor:pointer}
       <button type="button" class="add active" id="openAdd">⊕ أضف وحدة</button>
     </nav>
     <div class="top-left-group">
+      <button type="button" class="inst-btn" id="instTopBtn" title="كلّم إنستنكت على واتساب" aria-label="كلّم إنستنكت على واتساب"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/></svg><span>واتساب</span></button>
       <div class="theme-switcher" title="تغيير ألوان الموقع">
         <span>🎨</span>
         <button type="button" class="swatch active" data-set-theme="emerald-depth" style="background:linear-gradient(135deg,#062426,#2dd4bf)" title="فيروزي زمردي عميق"></button>
@@ -1186,16 +1286,12 @@ button{cursor:pointer}
 
   <section class="filters-wrap ai-assistant-panel" id="aiAssistantBox" style="margin-top:12px">
     <div class="ai-box-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div>
-        <b>🤖 خانة الـ AI — ابعت رسالة الشقة وهو يضيفها للموقع لوحده</b>
-        <div style="font-size:11.5px;color:var(--muted)">اكتب أو الصق رسالة الشقة (أو JSON من AI) واضغط «إرسال للـ AI وإضافة للموقع» — ويمكن ربط مفتاح Gemini API اختيارياً للتحليل الأذكى</div>
-      </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="softbtn" id="setGeminiKeyBtn">🔑 مفتاح Gemini (اختياري)</button>
         <button type="button" class="softbtn" id="copyAiPromptBtn">📋 نسخ Prompt</button>
       </div>
     </div>
-    <textarea id="aiRawInput" rows="3" placeholder="ابعت رسالة الشقة هنا... مثال: شقة 125 متر 3 غرف حجز 23 شهر 8 مدفوع 900000 أوفر 400000 توتل 2500000 ورقم المالك 01012345678 فيو مفتوح..." style="width:100%;margin-top:10px;border:1px solid rgba(148,163,184,0.24);border-radius:10px;background:var(--input-bg);color:var(--white);padding:9px 11px;font-weight:700;font-size:12.5px"></textarea>
+    <textarea id="aiRawInput" rows="3" style="width:100%;margin-top:10px;border:1px solid rgba(148,163,184,0.24);border-radius:10px;background:var(--input-bg);color:var(--white);padding:9px 11px;font-weight:700;font-size:12.5px"></textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
       <label class="softbtn" for="aiPhotoInput" style="margin:0;display:inline-flex;align-items:center;gap:6px">🖼️ إرفاق صور مع الرسالة</label>
       <input id="aiPhotoInput" type="file" multiple accept="image/*" style="display:none">
@@ -1222,8 +1318,6 @@ button{cursor:pointer}
     <div class="statsline">
       <h2>🏠 <span id="listTitle">وحدات مدينة نور</span> <span class="cnt" id="count">(0 وحدة)</span></h2>
       <div class="sorting">
-        <button class="softbtn" type="button" id="syncDriveBtn">☁️ مزامنة Drive</button>
-        <button class="softbtn" type="button" id="setScriptUrlBtn">🔗 ربط Apps Script</button>
         <select id="sort" aria-label="ترتيب الوحدات">
           <option value="new">☰ الأحدث أولاً</option>
           <option value="offerAsc">الأوفر الأقل</option>
@@ -1233,7 +1327,6 @@ button{cursor:pointer}
         <button type="button" class="softbtn" id="clearBtn">مسح الفلاتر ↺</button>
       </div>
     </div>
-    <div class="status" id="cloudStatus" style="margin:-6px 0 12px">الحفظ المحلي مفعّل — اضغط «ربط Apps Script» لربط Google Drive / Sheets</div>
 
     <section class="units-grid" id="cards"></section>
   </main>
@@ -1353,10 +1446,11 @@ button{cursor:pointer}
 <script>
 const $ = id => document.getElementById(id);
 
-const savedTheme = localStorage.getItem('noor_theme_v18') || 'emerald-depth';
+const NOOR_THEMES = ['emerald-depth', 'royal-indigo', 'platinum-silver', 'sky'];
+// A fresh random theme on every page load; a swatch tap overrides it for the current view.
+const randomTheme = window.__noorTheme || NOOR_THEMES[Math.floor(Math.random() * NOOR_THEMES.length)];
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
-  localStorage.setItem('noor_theme_v18', t);
   document.querySelectorAll('[data-set-theme]').forEach(b=>{
     b.classList.toggle('active', b.dataset.setTheme === t);
   });
@@ -1374,7 +1468,8 @@ function applyTheme(t){
 document.querySelectorAll('[data-set-theme]').forEach(btn=>{
   btn.onclick = () => applyTheme(btn.dataset.setTheme);
 });
-applyTheme(savedTheme);
+applyTheme(randomTheme);
+try { localStorage.removeItem('noor_theme_v18'); } catch(e){}
 
 const heroEl = $('heroBanner');
 heroEl.addEventListener('mousemove', e => {
@@ -1451,7 +1546,6 @@ function esc(s){
 }
 
 function showNotice(msg){
-  if($('cloudStatus')) $('cloudStatus').textContent = msg;
   if($('aiAddStatus')) $('aiAddStatus').textContent = msg;
 }
 
@@ -1827,7 +1921,6 @@ $('unitForm').onsubmit = e => {
   else units.unshift(u);
   persist();
   render();
-  pushUnitToDrive(u);
   $('status').textContent = 'تم حفظ الوحدة بنجاح ✓';
   setTimeout(closeModal, 400);
 };
@@ -1937,81 +2030,6 @@ document.addEventListener('mousemove', e => {
     el.style.setProperty('--py', `${(-ny * depth).toFixed(1)}px`);
   });
 });
-
-const SCRIPT_URL_KEY = 'noor_gas_webapp_url_v1';
-function getScriptUrl(){ return (localStorage.getItem(SCRIPT_URL_KEY) || '').trim(); }
-function setCloudMsg(msg){ const el = $('cloudStatus'); if(el) el.textContent = msg; }
-
-async function syncWithDrive(pushAll = false){
-  const url = getScriptUrl();
-  if(!url){
-    setCloudMsg('لم يتم ضبط رابط Apps Script بعد — اضغط «ربط Apps Script».');
-    return;
-  }
-  try{
-    setCloudMsg('⏳ جاري المزامنة مع Google Apps Script...');
-    if(pushAll){
-      await fetch(url, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: {'Content-Type': 'text/plain;charset=utf-8'},
-        body: JSON.stringify({action: 'saveAll', units})
-      });
-    }
-    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=list&_t=' + Date.now());
-    const data = await res.json();
-    if(Array.isArray(data.units)){
-      units = data.units;
-      localStorage.setItem('dwa_units', JSON.stringify(units));
-      render();
-      setCloudMsg('✓ تم التحديث من Google Drive / Sheets (' + units.length + ' وحدة)');
-    }else{
-      setCloudMsg('تم إرسال البيانات؛ تأكد من رجوع {units:[...]} في doGet');
-    }
-  }catch(_){
-    setCloudMsg('تعذر الاتصال بالسكربت — تحقق من الرابط وصلاحيات النشر (Anyone)');
-  }
-}
-
-async function pushUnitToDrive(unit){
-  const url = getScriptUrl();
-  if(!url) return;
-  try{
-    setCloudMsg('⏳ جاري حفظ الوحدة على Drive...');
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: {'Content-Type': 'text/plain;charset=utf-8'},
-      body: JSON.stringify({action: 'upsertUnit', unit, units})
-    });
-    setCloudMsg('✓ تم إرسال الوحدة للحفظ في Google Apps Script');
-  }catch(_){
-    setCloudMsg('تم الحفظ محلياً؛ تعذر الإرسال السحابي الآن');
-  }
-}
-
-$('setScriptUrlBtn').onclick = async () => {
-  const current = getScriptUrl();
-  const next = await openDialog({
-    title: 'ربط Google Apps Script',
-    message: 'الصق رابط Web App الخاص بـ Google Apps Script للمزامنة السحابية:',
-    withInput: true,
-    defaultValue: current,
-    placeholder: 'https://script.google.com/macros/s/.../exec',
-    okText: 'حفظ الرابط',
-    cancelText: 'إلغاء'
-  });
-  if(next === null) return;
-  localStorage.setItem(SCRIPT_URL_KEY, next.trim());
-  if(next.trim()){
-    setCloudMsg('تم حفظ رابط Apps Script — جاري المزامنة...');
-    syncWithDrive(false);
-  }else{
-    setCloudMsg('تم إزالة رابط Apps Script');
-  }
-};
-
-$('syncDriveBtn').onclick = () => syncWithDrive(true);
 
 const AI_EXTRACTOR_PROMPT = `أنت مساعد إدخال بيانات عقارية لنظام "حفظ" الخاص بمدينة نور.
 استخرج بيانات الوحدة من الرسالة وأرجع JSON فقط بدون أي شرح أو علامات \`\`\`json:
@@ -2234,7 +2252,6 @@ $('aiSmartAddBtn').onclick = async () => {
   units.unshift(parsedUnit);
   persist();
   render();
-  pushUnitToDrive(parsedUnit);
 
   const addedPhotosCount = parsedUnit.photos.length;
   $('aiRawInput').value = '';
@@ -2265,8 +2282,6 @@ function ingestFromUrlOrMessage(){
       units.unshift(parsed);
       persist();
       render();
-      pushUnitToDrive(parsed);
-      setCloudMsg('✓ تم استقبال رسالة واتساب أوتوماتيكياً وحفظ الوحدة: ' + (parsed.type || 'وحدة'));
     }
     u.searchParams.delete('wa_msg');
     u.searchParams.delete('msg');
@@ -2300,19 +2315,77 @@ window.addEventListener('message', e => {
     units.unshift(unitObj);
     persist();
     render();
-    pushUnitToDrive(unitObj);
-    setCloudMsg('✓ تم إدخال رسالة واتساب وحفظها تلقائياً في الموقع');
   }
 });
 
 render();
 ingestFromUrlOrMessage();
+</script>
+
+<div class="inst-chat" id="instChat" role="dialog" aria-label="إنستنكت على واتساب">
+  <div class="inst-chat-head">
+    <span class="inst-chat-ava" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/></svg></span>
+    <div class="inst-chat-who"><b>إنستنكت</b><span>واتساب · بيرد عليك هناك</span></div>
+    <button type="button" class="inst-chat-x" id="instChatClose" aria-label="إغلاق">×</button>
+  </div>
+  <div class="inst-chat-body">
+    <div class="inst-msg">أهلاً 👋 أنا إنستنكت. ابعتلي رسالة الشقة — المساحة، الدور، المدفوع، الأوفر، التوتل ورقم المالك — وأنا أضيفها للموقع. الردود بتوصلك على واتساب، مش جوه الصفحة دي.</div>
+    <div class="inst-row">
+      <input id="instChatInput" type="text" placeholder="اكتب رسالتك..." autocomplete="off" aria-label="رسالتك لإنستنكت">
+      <button type="button" id="instChatSend"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:13px;height:13px;fill:currentColor;vertical-align:-2px;margin-inline-end:4px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/></svg>إرسال</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Instinct chat handoff: everything opens WhatsApp with the text pre-filled. No backend. */
 (function(){
-  if(getScriptUrl()){
-    syncWithDrive(false).then(() => ingestFromUrlOrMessage());
+  var WA_NUMBER = '16508702892';
+  function openWa(text){
+    var t = (text || '').trim();
+    var url = 'https://wa.me/' + WA_NUMBER + (t ? ('?text=' + encodeURIComponent(t)) : '');
+    window.open(url, '_blank', 'noopener');
   }
+  var topBtn = document.getElementById('instTopBtn');
+  if(topBtn){
+    topBtn.onclick = function(){
+      var box = document.getElementById('aiRawInput');
+      openWa(box ? box.value : '');
+    };
+  }
+  var chat = document.getElementById('instChat');
+  if(!chat) return;
+  var input = document.getElementById('instChatInput');
+  var send = document.getElementById('instChatSend');
+  var close = document.getElementById('instChatClose');
+  var KEY = 'noor_inst_chat_closed_v1';
+
+  function hide(){
+    chat.classList.add('is-hidden');
+    document.body.classList.remove('inst-chat-open');
+    try{ sessionStorage.setItem(KEY, '1'); }catch(_){}
+  }
+  function show(){
+    chat.classList.remove('is-hidden');
+    document.body.classList.add('inst-chat-open');
+  }
+  var closed = false;
+  try{ closed = sessionStorage.getItem(KEY) === '1'; }catch(_){}
+  if(closed) chat.classList.add('is-hidden'); else show();
+  if(close) close.onclick = hide;
+
+  function submit(){
+    var box = document.getElementById('aiRawInput');
+    var typed = input ? input.value.trim() : '';
+    var fromPanel = box ? box.value.trim() : '';
+    openWa(typed || fromPanel);
+    if(input) input.value = '';
+  }
+  if(send) send.onclick = submit;
+  if(input) input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); submit(); }
+  });
 })();
-const HIFZ_EXEC_URL = "https://script.google.com/macros/s/AKfycbx2ZAZK1QSeX2cQJ36MS-PH3I7BckzdcvtzWrY68ZTkX2BkqIJ3cwvcM6P9F_7PySMgOw/exec";
 </script>
 </body>
 </html>
