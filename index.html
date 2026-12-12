@@ -978,7 +978,31 @@ button{cursor:pointer}
   border:1px solid var(--accent-border);background:var(--accent-soft);color:var(--accent);
   border-radius:7px;padding:1px 7px;font-size:10.5px;font-weight:900;letter-spacing:.4px;
 }
-.card-actions{display:flex;align-items:center;gap:7px;margin-top:9px;flex-wrap:wrap}
+.card-actions{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.wa-wide{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  width:100%;padding:10px 12px;border-radius:11px;
+  background:#25d366;color:#04240f;border:0;
+  font-family:inherit;font-size:12.5px;font-weight:900;text-decoration:none;
+  box-shadow:0 5px 16px rgba(37,211,102,0.22);
+}
+.wa-wide:hover{filter:brightness(1.06)}
+.wa-wide .wa-mark{font-size:14px;line-height:1}
+.wa-wide.is-off{
+  background:rgba(37,211,102,0.14);color:#8fdcb1;
+  border:1px solid rgba(37,211,102,0.34);box-shadow:none;
+}
+.wa-wide.is-off:hover{filter:none;background:rgba(37,211,102,0.2)}
+.ad-pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ad-cell{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 6px;border-radius:11px;
+  border:1px solid rgba(148,163,184,0.28);background:rgba(15,32,36,0.65);
+  color:var(--text-sub);font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;
+  white-space:nowrap;
+}
+.ad-cell:hover{border-color:var(--accent);color:var(--white)}
+.ad-cell.copied{background:#059669;color:#fff;border-color:#34d399}
 .icon-btn{
   width:36px;height:34px;border-radius:10px;
   display:inline-flex;align-items:center;justify-content:center;
@@ -991,7 +1015,7 @@ button{cursor:pointer}
 .icon-btn.wa.is-off{opacity:.42;filter:grayscale(.55)}
 .icon-btn.copied{background:#059669;color:#fff;border-color:#34d399}
 .details-btn{
-  margin-inline-start:auto;
+  margin:9px 0 0;
   display:inline-flex;align-items:center;gap:5px;
   border:1px solid var(--accent-border);background:transparent;color:var(--accent);
   border-radius:10px;padding:7px 12px;font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer;
@@ -2063,12 +2087,14 @@ function render(){
 
    <div class="card-actions">
      ${cleanPhone
-       ? `<a class="icon-btn wa" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك" aria-label="واتساب المالك">💬</a>`
-       : `<button type="button" class="icon-btn wa is-off" data-no-owner="${u.id}" title="واتساب المالك — مفيش رقم متسجل" aria-label="واتساب المالك — مفيش رقم متسجل">💬</button>`}
-     <button type="button" class="icon-btn" data-copy-ad="short" data-id="${u.id}" title="نسخ الإعلان" aria-label="نسخ الإعلان">📋</button>
-     <button type="button" class="icon-btn" data-copy-ad="long" data-id="${u.id}" title="نسخ إعلان كبير" aria-label="نسخ إعلان كبير">📢</button>
-     <button type="button" class="details-btn" data-details="${u.id}" aria-expanded="${expandedCards.has(u.id) ? 'true' : 'false'}">تفاصيل <span class="det-arrow">${expandedCards.has(u.id) ? '▴' : '▾'}</span></button>
+       ? `<a class="wa-wide" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك" aria-label="واتساب المالك"><span class="wa-mark">💬</span> واتساب المالك</a>`
+       : `<button type="button" class="wa-wide is-off" data-no-owner="${u.id}" title="واتساب المالك — مفيش رقم متسجل" aria-label="واتساب المالك — مفيش رقم متسجل"><span class="wa-mark">💬</span> واتساب المالك</button>`}
+     <div class="ad-pair">
+       <button type="button" class="ad-cell" data-copy-ad="long" data-id="${u.id}" title="نسخ إعلان كبير" aria-label="إعلان طويل">📢 إعلان طويل</button>
+       <button type="button" class="ad-cell" data-copy-ad="short" data-id="${u.id}" title="نسخ الإعلان" aria-label="إعلان صغير">📋 إعلان صغير</button>
+     </div>
    </div>
+   <button type="button" class="details-btn" data-details="${u.id}" aria-expanded="${expandedCards.has(u.id) ? 'true' : 'false'}">تفاصيل <span class="det-arrow">${expandedCards.has(u.id) ? '▴' : '▾'}</span></button>
 
    <div class="unit-details" id="det-${u.id}" ${expandedCards.has(u.id) ? '' : 'hidden'}>
      ${detailRows}
