@@ -973,6 +973,52 @@ button{cursor:pointer}
   .booking-row{grid-template-columns:1fr}
 }
 
+
+.q-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.q-chips.hidden{display:none}
+.q-chip{
+  border:1px solid var(--accent-border);background:transparent;color:var(--text-sub);
+  border-radius:10px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:900;
+  letter-spacing:.5px;cursor:pointer;
+}
+.q-chip.on{background:var(--btn-grad);color:var(--btn-text);border-color:transparent;box-shadow:0 4px 14px var(--glow)}
+.num-words{font-size:10.5px;font-weight:700;color:var(--muted);margin-top:4px;line-height:1.4}
+.num-words:empty{display:none}
+.badge-q{
+  display:inline-flex;align-items:center;
+  border:1px solid var(--accent-border);background:var(--accent-soft);color:var(--accent);
+  border-radius:7px;padding:1px 7px;font-size:10.5px;font-weight:900;letter-spacing:.4px;
+}
+.card-actions{display:flex;align-items:center;gap:7px;margin-top:9px;flex-wrap:wrap}
+.icon-btn{
+  width:36px;height:34px;border-radius:10px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid rgba(148,163,184,0.28);background:rgba(15,32,36,0.65);
+  color:var(--text-sub);font-size:15px;line-height:1;cursor:pointer;text-decoration:none;
+}
+.icon-btn:hover{border-color:var(--accent);color:var(--white)}
+.icon-btn.wa{border-color:rgba(37,211,102,0.5);color:#25d366}
+.icon-btn.wa:hover{background:rgba(37,211,102,0.16);color:#5cf29c}
+.icon-btn.copied{background:#059669;color:#fff;border-color:#34d399}
+.details-btn{
+  margin-inline-start:auto;
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--accent-border);background:transparent;color:var(--accent);
+  border-radius:10px;padding:7px 12px;font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer;
+}
+.details-btn:hover{background:var(--accent-soft)}
+.unit-details{
+  margin-top:9px;padding-top:9px;border-top:1px dashed rgba(148,163,184,0.28);
+  display:grid;grid-template-columns:1fr;gap:5px;
+}
+.unit-details[hidden]{display:none}
+.unit-details .drow{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;line-height:1.5}
+.unit-details .drow b{color:var(--muted);font-weight:800;flex:0 0 auto}
+.unit-details .drow span{color:var(--white);font-weight:700;text-align:left;word-break:break-word}
+@media(max-width:680px){
+  .unit-details{grid-template-columns:1fr}
+}
+
 /* ===== Instinct chat: WhatsApp handoff (no backend) ===== */
 .inst-btn{
   display:inline-flex;align-items:center;gap:6px;
@@ -1353,19 +1399,19 @@ button{cursor:pointer}
       </div>
       <div class="field">
         <label for="fArea">المساحة (م²)</label>
-        <input id="fArea" type="number" min="0" placeholder="المساحة (م²)">
+        <input id="fArea" type="text" inputmode="numeric" autocomplete="off" placeholder="المساحة (م²)"><div class="num-words" id="fArea_words"></div>
       </div>
       <div class="field">
         <label for="fTotal">التوتل (جنيه)</label>
-        <input id="fTotal" type="number" min="0" placeholder="التوتل (جنيه)">
+        <input id="fTotal" type="text" inputmode="numeric" autocomplete="off" placeholder="التوتل (جنيه)"><div class="num-words" id="fTotal_words"></div>
       </div>
       <div class="field">
         <label for="fPaid">المدفوع</label>
-        <input id="fPaid" type="number" min="0" placeholder="المدفوع">
+        <input id="fPaid" type="text" inputmode="numeric" autocomplete="off" placeholder="المدفوع"><div class="num-words" id="fPaid_words"></div>
       </div>
       <div class="field">
         <label for="fOffer">الأوفر</label>
-        <input id="fOffer" type="number" min="0" placeholder="الأوفر">
+        <input id="fOffer" type="text" inputmode="numeric" autocomplete="off" placeholder="الأوفر"><div class="num-words" id="fOffer_words"></div>
       </div>
       <div class="field">
         <label>تاريخ الحجز (السنة)</label>
@@ -1422,21 +1468,31 @@ button{cursor:pointer}
           <button type="button" class="choice-btn" data-type="شقة"><span class="ico">🏢</span>شقة</button>
           <button type="button" class="choice-btn" data-type="استوديو"><span class="ico">🏙️</span>استوديو</button>
           <button type="button" class="choice-btn" data-type="فيلا"><span class="ico">🏡</span>فيلا</button>
+          <button type="button" class="choice-btn" data-type="تاون هاوس"><span class="ico">🏘️</span>تاون هاوس</button>
         </div>
       </div>
 
       <div class="step-section hidden" id="stepDetails">
         <div class="formgrid">
-          <div class="field"><label for="area">المساحة (م²)</label><input id="area" type="number" min="1" required placeholder="مثال: 120"></div>
-          <div class="field"><label for="paid">المدفوع (جنيه)</label><input id="paid" type="number" min="0" required placeholder="0"></div>
-          <div class="field"><label for="offer">الأوفر (جنيه)</label><input id="offer" type="number" min="0" required placeholder="0"></div>
-          <div class="field"><label for="total">التوتل (جنيه)</label><input id="total" type="number" min="0" required placeholder="0"></div>
+          <div class="field"><label for="area">المساحة (م²)</label><input id="area" type="text" inputmode="numeric" autocomplete="off" required placeholder="مثال: 120"><div class="num-words" id="area_words"></div></div>
+          <div class="field"><label for="paid">المدفوع (جنيه)</label><input id="paid" type="text" inputmode="numeric" autocomplete="off" required placeholder="0"><div class="num-words" id="paid_words"></div></div>
+          <div class="field"><label for="offer">الأوفر (جنيه)</label><input id="offer" type="text" inputmode="numeric" autocomplete="off" required placeholder="0"><div class="num-words" id="offer_words"></div></div>
+          <div class="field"><label for="total">التوتل (جنيه)</label><input id="total" type="text" inputmode="numeric" autocomplete="off" required placeholder="0"><div class="num-words" id="total_words"></div></div>
 
           <div class="field">
             <label>الغرف ✦</label>
             <div class="choice-boxes-2" id="mRoomBoxes">
               <button type="button" class="year-box" data-rooms="2">2 غرف</button>
               <button type="button" class="year-box" data-rooms="3">3 غرف</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>الموقع داخل الكمبوند ✦</label>
+            <div class="q-chips hidden" id="mQChips">
+              <button type="button" class="q-chip" data-q="Q1">Q1</button>
+              <button type="button" class="q-chip" data-q="Q2">Q2</button>
+              <button type="button" class="q-chip" data-q="TW">TW</button>
             </div>
           </div>
 
@@ -1613,10 +1669,92 @@ function loadInitialUnits(){
 let units = loadInitialUnits();
 let favs = JSON.parse(localStorage.getItem('dwa_favs') || '[]');
 let editingId = null, onlyFav = false;
-let filterYear = '', modalYear = '', modalType = '', modalRooms = '';
+let filterYear = '', modalYear = '', modalType = '', modalRooms = '', modalQ = '';
+const expandedCards = new Set();
 let tempPhotos = [], tempDocs = [], photoIndices = {}, previewAdMode = 'short';
 
 const fmt = n => Number(n || 0).toLocaleString('en-US');
+const digitsOnly = v => String(v == null ? '' : v).replace(/[^0-9]/g, '');
+function groupNum(v){
+  const d = digitsOnly(v).replace(/^0+(?=\d)/, '');
+  if(!d) return '';
+  return d.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+const numVal = id => Number(digitsOnly($(id) ? $(id).value : '')) || 0;
+
+const AR_ONES = ['', 'واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+const AR_TENS = {2:'عشرون',3:'ثلاثون',4:'أربعون',5:'خمسون',6:'ستون',7:'سبعون',8:'ثمانون',9:'تسعون'};
+const AR_HUNDREDS = {1:'مائة',2:'مئتان',3:'ثلاثمائة',4:'أربعمائة',5:'خمسمائة',6:'ستمائة',7:'سبعمائة',8:'ثمانمائة',9:'تسعمائة'};
+function arUnder100(n){
+  if(n < 20) return AR_ONES[n] || '';
+  const t = Math.floor(n / 10), o = n % 10;
+  return o ? `${AR_ONES[o]} و${AR_TENS[t]}` : AR_TENS[t];
+}
+function arUnder1000(n){
+  const h = Math.floor(n / 100), r = n % 100;
+  const parts = [];
+  if(h) parts.push(AR_HUNDREDS[h]);
+  if(r) parts.push(arUnder100(r));
+  return parts.join(' و');
+}
+function arabicWords(value){
+  const n = Number(digitsOnly(value));
+  if(!n) return '';
+  if(n > 999999999999) return '';
+  const groups = [
+    {div: 1000000000, one: 'مليار', two: 'ملياران', many: 'مليارات', some: 'مليار'},
+    {div: 1000000, one: 'مليون', two: 'مليونان', many: 'ملايين', some: 'مليون'},
+    {div: 1000, one: 'ألف', two: 'ألفان', many: 'آلاف', some: 'ألف'}
+  ];
+  const parts = [];
+  let rest = n;
+  groups.forEach(g => {
+    const c = Math.floor(rest / g.div);
+    rest = rest % g.div;
+    if(!c) return;
+    if(c === 1) parts.push(g.one);
+    else if(c === 2) parts.push(g.two);
+    else if(c <= 10) parts.push(`${arUnder1000(c)} ${g.many}`);
+    else parts.push(`${arUnder1000(c)} ${g.some}`);
+  });
+  if(rest) parts.push(arUnder1000(rest));
+  return parts.join(' و');
+}
+function updateWords(input){
+  const w = document.getElementById(input.id + '_words');
+  if(!w) return;
+  const words = arabicWords(input.value);
+  w.textContent = words ? `« ${words} »` : '';
+}
+function attachGrouped(id){
+  const el = $(id);
+  if(!el) return;
+  el.addEventListener('input', () => {
+    const raw = el.value;
+    const caret = el.selectionStart == null ? raw.length : el.selectionStart;
+    const digitsBefore = digitsOnly(raw.slice(0, caret)).length;
+    const grouped = groupNum(raw);
+    if(el.value !== grouped){
+      el.value = grouped;
+      let pos = 0, seen = 0;
+      if(digitsBefore > 0){
+        for(let i = 0; i < grouped.length; i++){
+          if(/\d/.test(grouped[i])) seen++;
+          if(seen === digitsBefore){ pos = i + 1; break; }
+        }
+        if(seen < digitsBefore) pos = grouped.length;
+      }
+      try{ el.setSelectionRange(pos, pos); }catch(_){}
+    }
+    updateWords(el);
+  });
+  el.addEventListener('blur', () => {
+    el.value = groupNum(el.value);
+    updateWords(el);
+  });
+}
+['area','paid','offer','total','fArea','fPaid','fOffer','fTotal'].forEach(attachGrouped);
+
 const monthNames = {1:'يناير',2:'فبراير',3:'مارس',4:'أبريل',5:'مايو',6:'يونيو',7:'يوليو',8:'أغسطس',9:'سبتمبر',10:'أكتوبر',11:'نوفمبر',12:'ديسمبر'};
 
 function esc(s){
@@ -1822,7 +1960,23 @@ $('mTypeBoxes').onclick = e => {
   modalType = btn.dataset.type;
   syncUI('mTypeBoxes', 'data-type', modalType);
   $('stepDetails').classList.remove('hidden');
+  if(modalType !== 'فيلا' && modalType !== 'تاون هاوس') modalQ = '';
+  syncQChips();
   updateModalAdPreview();
+};
+
+function syncQChips(){
+  const box = $('mQChips');
+  if(!box) return;
+  const show = modalType === 'فيلا' || modalType === 'تاون هاوس';
+  box.classList.toggle('hidden', !show);
+  box.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', !!modalQ && b.dataset.q === modalQ));
+}
+$('mQChips').onclick = e => {
+  const btn = e.target.closest('[data-q]');
+  if(!btn) return;
+  modalQ = (modalQ === btn.dataset.q) ? '' : btn.dataset.q;
+  syncQChips();
 };
 
 $('mRoomBoxes').onclick = e => {
@@ -1852,10 +2006,10 @@ $('mYearBoxes').onclick = e => {
 function render(){
   const list = units.filter(u =>
     (!$('fType').value || u.type === $('fType').value) &&
-    (!$('fArea').value || Number(u.area) >= Number($('fArea').value)) &&
-    (!$('fTotal').value || Number(u.total) <= Number($('fTotal').value)) &&
-    (!$('fPaid').value || Number(u.paid) >= Number($('fPaid').value)) &&
-    (!$('fOffer').value || Number(u.offer) <= Number($('fOffer').value)) &&
+    (!digitsOnly($('fArea').value) || Number(u.area) >= numVal('fArea')) &&
+    (!digitsOnly($('fTotal').value) || Number(u.total) <= numVal('fTotal')) &&
+    (!digitsOnly($('fPaid').value) || Number(u.paid) >= numVal('fPaid')) &&
+    (!digitsOnly($('fOffer').value) || Number(u.offer) <= numVal('fOffer')) &&
     (!filterYear || u.bYear === filterYear) &&
     (!onlyFav || favs.includes(u.id))
   );
@@ -1875,6 +2029,29 @@ function render(){
     const idx = photoIndices[u.id] || 0;
     const currentPhoto = photos[idx] || '';
     const cleanPhone = String(u.owner || '').replace(/\D/g, '');
+    const metrics = [];
+    if(Number(u.area)) metrics.push(`المساحة: <span class="val">${fmt(u.area)}م²</span>`);
+    if(Number(u.paid)) metrics.push(`المدفوع: <span class="mint">${fmt(u.paid)}</span>`);
+    if(Number(u.offer)) metrics.push(`الأوفر: <span class="mint">${fmt(u.offer)}</span>`);
+    if(Number(u.total)) metrics.push(`التوتل: <span class="val">${fmt(u.total)}</span>`);
+    if(bDate) metrics.push(`الحجز: <span class="val">${esc(bDate)}</span>`);
+    if(!metrics.length) metrics.push('<span class="muted">لا تفاصيل مسجلة</span>');
+    const detailRows = [
+      ['النوع', u.type],
+      ['الموقع', u.q],
+      ['المساحة', Number(u.area) ? `${fmt(u.area)} م²` : ''],
+      ['التوتل', Number(u.total) ? `${fmt(u.total)} جنيه` : ''],
+      ['المدفوع', Number(u.paid) ? `${fmt(u.paid)} جنيه` : ''],
+      ['الأوفر', Number(u.offer) ? `${fmt(u.offer)} جنيه` : ''],
+      ['الحجز', bDate],
+      ['الغرف', u.rooms ? `${u.rooms} غرف` : ''],
+      ['سنة/شهر البناء', [u.bYear, u.bMonth].filter(Boolean).join(' / ')],
+      ['رقم المالك', u.owner],
+      ['الصور', Array.isArray(u.photos) && u.photos.length ? `${u.photos.length} صورة` : ''],
+      ['المستندات', Array.isArray(u.docs) && u.docs.length ? u.docs.map(d => d.name).join('، ') : ''],
+      ['الوصف', u.description]
+    ].filter(r => r[1] !== '' && r[1] !== null && r[1] !== undefined)
+     .map(r => `<div class="drow"><b>${esc(r[0])}</b><span>${esc(String(r[1]))}</span></div>`).join('');
     const waHref = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('2') ? cleanPhone : '2' + cleanPhone}` : 'https://wa.me/';
 
     return `
@@ -1894,14 +2071,11 @@ function render(){
   <div class="cardbody">
    <div class="card-head-row">
      <div class="card-rooms-title">🛏️ ${esc(u.rooms ? `${u.rooms} غرف` : u.type)}</div>
-     ${bDate ? `<span class="card-date-mini">📅 ${esc(bDate)}</span>` : ''}
+     ${u.q ? `<span class="badge-q">${esc(u.q)}</span>` : ''}
    </div>
 
    <div class="inline-metrics">
-     المساحة: <span class="val">${fmt(u.area)}م²</span> ،
-     المدفوع: <span class="mint">${fmt(u.paid)}</span> ،
-     الأوفر: <span class="mint">${fmt(u.offer)}</span> ،
-     التوتل: <span class="val">${fmt(u.total)}</span>
+     ${metrics.join(' ، ')}
    </div>
 
    <p class="desc">${esc(u.description || 'تصفح الوحدات والأسعار وتواريخ الحجز في مدينة نور طلعت مصطفى')}</p>
@@ -1912,13 +2086,18 @@ function render(){
      </div>
    ` : ''}
 
-   <div class="card-pill-actions">
-     <a class="pill-btn wa" target="_blank" rel="noopener" href="${waHref}"><span class="wa-ico">💬</span> واتساب</a>
-     <button type="button" class="pill-btn copy" data-copy-ad="short" data-id="${u.id}">📋 نسخ الإعلان</button>
+   <div class="card-actions">
+     ${cleanPhone ? `<a class="icon-btn wa" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك" aria-label="واتساب المالك">💬</a>` : ''}
+     <button type="button" class="icon-btn" data-copy-ad="short" data-id="${u.id}" title="نسخ الإعلان" aria-label="نسخ الإعلان">📋</button>
+     <button type="button" class="icon-btn" data-copy-ad="long" data-id="${u.id}" title="نسخ إعلان كبير" aria-label="نسخ إعلان كبير">📢</button>
+     <button type="button" class="details-btn" data-details="${u.id}" aria-expanded="${expandedCards.has(u.id) ? 'true' : 'false'}">تفاصيل <span class="det-arrow">${expandedCards.has(u.id) ? '▴' : '▾'}</span></button>
+   </div>
+
+   <div class="unit-details" id="det-${u.id}" ${expandedCards.has(u.id) ? '' : 'hidden'}>
+     ${detailRows}
    </div>
 
    <div class="sub-ad-row">
-     <button type="button" class="mini-link" data-copy-ad="long" data-id="${u.id}">📢 نسخ إعلان كبير</button>
      <div>
        <button type="button" class="mini-link" data-edit="${u.id}">تعديل</button>
        <button type="button" class="mini-link del" data-del="${u.id}">حذف</button>
@@ -1945,8 +2124,12 @@ function openModal(id = null){
   editingId = id;
   const u = units.find(x => x.id === id);
   $('modalTitle').textContent = u ? '✎ تعديل الوحدة' : '＋ إضافة وحدة جديدة';
-  ['area','total','paid','offer','owner','description'].forEach(k => $(k).value = u ? (u[k] ?? '') : '');
+  ['area','total','paid','offer'].forEach(k => $(k).value = u ? groupNum(u[k]) : '');
+  ['owner','description'].forEach(k => $(k).value = u ? (u[k] ?? '') : '');
+  ['area','total','paid','offer'].forEach(k => updateWords($(k)));
+  modalQ = u?.q || '';
   modalType = u?.type || '';
+  syncQChips();
   modalRooms = u?.rooms || '';
   modalYear = u?.bYear || '';
   $('bMonth').value = u?.bMonth || '';
@@ -1985,10 +2168,11 @@ $('unitForm').onsubmit = e => {
   const u = {
     id: editingId || String(Date.now()),
     type: modalType,
-    area: Number($('area').value),
-    paid: Number($('paid').value),
-    offer: Number($('offer').value),
-    total: Number($('total').value),
+    area: numVal('area'),
+    paid: numVal('paid'),
+    offer: numVal('offer'),
+    total: numVal('total'),
+    q: modalQ || '',
     rooms: modalRooms,
     owner: $('owner').value.trim(),
     bYear: modalYear,
@@ -2034,6 +2218,18 @@ $('cards').onclick = async e => {
       photoIndices[id] = ((photoIndices[id] || 0) + dir + len) % len;
       render();
     }
+    return;
+  }
+  const det = e.target.closest('[data-details]');
+  if(det){
+    const id = det.dataset.details;
+    const box = document.getElementById('det-' + id);
+    const open = expandedCards.has(id);
+    if(open) expandedCards.delete(id); else expandedCards.add(id);
+    if(box) box.hidden = open;
+    det.setAttribute('aria-expanded', open ? 'false' : 'true');
+    const arrow = det.querySelector('.det-arrow');
+    if(arrow) arrow.textContent = open ? '▾' : '▴';
     return;
   }
   const adBtn = e.target.closest('[data-copy-ad]');
