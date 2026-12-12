@@ -999,6 +999,7 @@ button{cursor:pointer}
 .icon-btn:hover{border-color:var(--accent);color:var(--white)}
 .icon-btn.wa{border-color:rgba(37,211,102,0.5);color:#25d366}
 .icon-btn.wa:hover{background:rgba(37,211,102,0.16);color:#5cf29c}
+.icon-btn.wa.is-off{opacity:.42;filter:grayscale(.55)}
 .icon-btn.copied{background:#059669;color:#fff;border-color:#34d399}
 .details-btn{
   margin-inline-start:auto;
@@ -2086,7 +2087,9 @@ function render(){
    ` : ''}
 
    <div class="card-actions">
-     ${cleanPhone ? `<a class="icon-btn wa" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك" aria-label="واتساب المالك">💬</a>` : ''}
+     ${cleanPhone
+       ? `<a class="icon-btn wa" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك" aria-label="واتساب المالك">💬</a>`
+       : `<button type="button" class="icon-btn wa is-off" data-no-owner="${u.id}" title="واتساب المالك — مفيش رقم متسجل" aria-label="واتساب المالك — مفيش رقم متسجل">💬</button>`}
      <button type="button" class="icon-btn" data-copy-ad="short" data-id="${u.id}" title="نسخ الإعلان" aria-label="نسخ الإعلان">📋</button>
      <button type="button" class="icon-btn" data-copy-ad="long" data-id="${u.id}" title="نسخ إعلان كبير" aria-label="نسخ إعلان كبير">📢</button>
      <button type="button" class="details-btn" data-details="${u.id}" aria-expanded="${expandedCards.has(u.id) ? 'true' : 'false'}">تفاصيل <span class="det-arrow">${expandedCards.has(u.id) ? '▴' : '▾'}</span></button>
@@ -2217,6 +2220,19 @@ $('cards').onclick = async e => {
       photoIndices[id] = ((photoIndices[id] || 0) + dir + len) % len;
       render();
     }
+    return;
+  }
+  const noOwner = e.target.closest('[data-no-owner]');
+  if(noOwner){
+    const id = noOwner.dataset.noOwner;
+    const goEdit = await openDialog({
+      title: 'رقم المالك',
+      message: 'مفيش رقم مالك متسجل على الوحدة دي. ضيفه من تعديل الوحدة عشان زرار واتساب يشتغل.',
+      withInput: false,
+      okText: 'تعديل الوحدة',
+      cancelText: 'إغلاق'
+    });
+    if(goEdit) openModal(id);
     return;
   }
   const det = e.target.closest('[data-details]');
