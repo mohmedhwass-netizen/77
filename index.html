@@ -1878,6 +1878,13 @@ async function bootUnits(){
   }
   if(ownerKey) await migrateLocalUnits();
   startUnitsPolling();
+  window.addEventListener('hashchange', async () => {
+    const claimed = await claimFromHash();
+    if(claimed){
+      await loadUnitsFromServer();
+      await migrateLocalUnits();
+    }
+  });
 }
 let editingId = null, onlyFav = false;
 let filterYear = '', modalYear = '', modalType = '', modalRooms = '', modalQ = '';
