@@ -1478,6 +1478,13 @@ body.filter-mode .cmp-bar{display:none!important}
 }
 .fv-done:hover{background:var(--accent);color:#04121a}
 .fv-wa.is-off{background:var(--input-bg);color:var(--muted);box-shadow:none;font-size:11px;padding:9px 10px}
+.fv-restore{margin-top:12px;padding:12px;border-radius:13px;border:1px dashed rgba(251,191,36,0.55);background:rgba(251,191,36,0.08)}
+.fv-restore[hidden]{display:none}
+.fv-restore-text{margin:0 0 9px;font-size:12px;font-weight:800;color:#fcd34d;line-height:1.6}
+.fv-restore-btn{
+  width:100%;border:1px solid rgba(251,191,36,0.6);background:#fbbf24;color:#231a02;
+  border-radius:11px;padding:10px;font-size:12.5px;font-weight:900;font-family:inherit;cursor:pointer;
+}
 
 .fv-row.is-done{background:var(--input-bg);border-color:rgba(148,163,184,0.10)}
 .fv-row.is-done .fv-info b{color:var(--text-sub)}
@@ -1682,6 +1689,10 @@ body.is-locked .cmp-bar{display:none!important}
   </div>
 
   <div class="fv-list" id="fvList"></div>
+  <div class="fv-restore" id="fvRestore" hidden>
+    <p class="fv-restore-text" id="fvRestoreText"></p>
+    <button type="button" class="fv-restore-btn" id="fvRestoreBtn">ارفع العلامات</button>
+  </div>
 
 
   <div class="fv-add">
@@ -4141,78 +4152,71 @@ async function seedPhonesToServer(numbers){
   }
   return false;
 }
-/* رفع علامات «تم» اللي كانت محفوظة على الجهاز قبل ما «تم» يبقى على السيرفر.
-   بتتحفظ في قائمة انتظار على الجهاز، وبتتحاول مع كل فتحة لحد ما تنجح كلها. */
-const DONE_PENDING_STORE = 'noor_done_pending';
-function loadDonePending(){
+/* ===== شبكة أمان: نسخة دائمة من علامات «تم» على الجهاز =====
+   مفيش رفع تلقائي خالص. لو الجهاز عنده علامات السيرفر مش شايفها، بيظهر له
+   سطر وزرار يرفعهم بإيده هو، فمفيش حاجة اتشالت عن قصد ترجع لوحدها. */
+const DONE_BACKUP_STORE = 'noor_done_backup';
+function loadDoneBackup(){
   try{
-    const raw = JSON.parse(localStorage.getItem(DONE_PENDING_STORE) || '[]');
-    return Array.isArray(raw) ? raw.map(x => String(x || '').replace(/\D/g, '')).filter(Boolean) : [];
+    const a = JSON.parse(localStorage.getItem(DONE_BACKUP_STORE) || '[]');
+    return Array.isArray(a) ? a.map(x => String(x || '').replace(/\D/g, '')).filter(Boolean) : [];
   }catch(_){ return []; }
 }
-function saveDonePending(list){
-  try{ localStorage.setItem(DONE_PENDING_STORE, JSON.stringify(Array.from(new Set(list)))); }catch(_){}
+function saveDoneBackup(list){
+  try{ localStorage.setItem(DONE_BACKUP_STORE, JSON.stringify(Array.from(new Set(list)))); }catch(_){}
 }
-async function pushPendingDone(){
+function rememberDoneMarks(nums){
+  const list = (nums || []).map(x => String(x || '').replace(/\D/g, '')).filter(Boolean);
+  if(!list.length) return;
+  saveDoneBackup(loadDoneBackup().concat(list));
+}
+function missingDoneOnServer(){
+  const serverDone = new Set(loadFilterNumbers().filter(n => n.done).map(n => n.phone));
+  return loadDoneBackup().filter(p => !serverDone.has(p));
+}
+function renderDoneRestore(){
+  const box = $('fvRestore');
+  if(!box) return;
+  const miss = missingDoneOnServer();
+  if(!miss.length){ box.hidden = true; return; }
+  box.hidden = false;
+  const txt = $('fvRestoreText');
+  if(txt) txt.textContent = 'عندك ' + miss.length + ' علامة محفوظة على الجهاز مش على السيرفر — اضغط لرفعها';
+}
+async function pushBackupDone(){
+  const miss = missingDoneOnServer();
+  if(!miss.length) return 0;
+  const btn = $('fvRestoreBtn');
+  if(btn){ btn.disabled = true; btn.textContent = 'بيرفع…'; }
+  let pushed = 0;
   try{
-    if(!(ownerKey || viewerCode)) return 0;
-    const pending = loadDonePending();
-    if(!pending.length) return 0;
-    const serverDone = new Set(loadFilterNumbers().filter(n => n.done).map(n => n.phone));
-    const left = pending.filter(p => !serverDone.has(p));
-    /* اللي السيرفر شايفه معمول خلاص بيتشال من الانتظار */
-    saveDonePending(left);
-    if(!left.length){
-      /* خلصت القايمة: الرفع بيحصل مرة واحدة بس لكل جهاز، وبعدها السيرفر هو المصدر */
-      try{ localStorage.setItem('noor_done_push_done', '1'); localStorage.removeItem(DONE_PENDING_STORE); }catch(_){}
-      if(!localStorage.getItem('noor_done_none_note')){
-        try{ localStorage.setItem('noor_done_none_note', '1'); }catch(_){}
-        showNotice('مفيش علامات «تم» محتاجة ترفع — كلها كانت على السيرفر.');
-      }
-      return 0;
-    }
-    let pushed = 0;
-    const failed = [];
-    for(let i = 0; i < left.length; i += 4){
-      const chunk = left.slice(i, i + 4);
+    for(let i = 0; i < miss.length; i += 4){
+      const chunk = miss.slice(i, i + 4);
       const res = await Promise.all(chunk.map(num =>
         phonesCall('/api/phones/done', { method: 'POST', body: { number: num, done: true } })
       ));
-      res.forEach((r, idx) => {
-        if(r.ok && r.data && r.data.ok){
-          pushed++;
-          if(r.data.version != null) phonesServer.version = String(r.data.version);
-          if(r.data.done_count != null) phonesServer.doneCount = Number(r.data.done_count);
-        }else{
-          failed.push(chunk[idx]);
-        }
-      });
+      pushed += res.filter(r => r.ok && r.data && r.data.ok).length;
     }
-    if(failed.length){
-      saveDonePending(failed);
-    }else{
-      try{ localStorage.setItem('noor_done_push_done', '1'); localStorage.removeItem(DONE_PENDING_STORE); }catch(_){}
-    }
-    if(pushed){
-      showNotice('اترفعت ' + pushed + ' علامة «تم» على السيرفر ✓');
-      await loadPhonesFromServer();
-    }else{
-      showNotice('مقدرتش أرفع العلامات دلوقتي — هحاول تاني أول ما الصفحة تفتح.');
-    }
-    return pushed;
-  }catch(_){ return 0; }
+  }catch(_){}
+  if(btn){ btn.disabled = false; btn.textContent = 'ارفع العلامات'; }
+  showNotice(pushed ? ('اترفعت ' + pushed + ' علامة «تم» ✓') : 'مقدرتش أرفع دلوقتي — جرّب تاني.');
+  await loadPhonesFromServer();
+  renderDoneRestore();
+  return pushed;
 }
 async function initPhones(){
   /* بناخد نسخة من الأرقام اللي على الجهاز قبل أي حاجة، عشان ما نضيّعهاش
      لو السيرفر رجع فاضي (أول مرة) */
   const localNumbers = loadFilterNumbers().map(n => n.phone).filter(Boolean);
   const localDone = loadFilterNumbers().filter(n => n.done).map(n => n.phone).filter(Boolean);
-  /* نحفظ علامات الجهاز في قائمة انتظار قبل أي تحديث من السيرفر، عشان ما تضيعش */
+  /* أي علامة كانت على الجهاز بتتحفظ في النسخة الدائمة قبل أي تحديث من السيرفر */
   try{
+    rememberDoneMarks(localDone);
     localStorage.removeItem('noor_done_push_v1');
-    if(localDone.length && !localStorage.getItem('noor_done_push_done')){
-      saveDonePending(loadDonePending().concat(localDone));
-    }
+    localStorage.removeItem('noor_done_push_done');
+    const oldQueue = JSON.parse(localStorage.getItem('noor_done_pending') || '[]');
+    if(Array.isArray(oldQueue) && oldQueue.length) rememberDoneMarks(oldQueue);
+    localStorage.removeItem('noor_done_pending');
   }catch(_){}
   const res = await phonesCall('/api/phones');
   const ok = !!(res.ok && res.data && res.data.ok);
@@ -4220,14 +4224,14 @@ async function initPhones(){
     const ver = String(res.data.version != null ? res.data.version : '');
     if(ver && ver === phonesServer.version && Array.isArray(filterNumbers)){
       if(filterMode) renderFilterList();
-      await pushPendingDone();
+      renderDoneRestore();
       return true;
     }
     const serverCount = Number(res.data.count != null ? res.data.count : (res.data.phones || []).length);
     if(serverCount === 0 && localNumbers.length){
       if(await seedPhonesToServer(localNumbers)){
         if(filterMode) renderFilterList();
-        await pushPendingDone();
+        renderDoneRestore();
         return;
       }
       /* السيرفر مقبلش الزرع: بيفضل يعرض اللي على الجهاز بدل ما تبقى فاضية */
@@ -4237,7 +4241,7 @@ async function initPhones(){
     }
     adoptServerPhones(res.data);
     if(filterMode) renderFilterList();
-    await pushPendingDone();
+    renderDoneRestore();
     return;
   }
   phonesServer.online = false;
@@ -4246,10 +4250,13 @@ async function initPhones(){
 async function setPhoneDone(number, done){
   const n = String(number || '').replace(/\D/g, '');
   if(!n) return;
+  /* الصفحة بتعلّم «تم» بس. مفيش أي مسار بيبعت done:false للسيرفر،
+     عشان ما تمسحش علامة عملها جهاز تاني. */
+  if(!done) return;
   filterNumbers = loadFilterNumbers().map(r => r.phone === n ? Object.assign({}, r, { done: !!done }) : r);
   saveFilterNumbers();
   renderFilterList();
-  const res = await phonesCall('/api/phones/done', { method: 'POST', body: { number: n, done: !!done } });
+  const res = await phonesCall('/api/phones/done', { method: 'POST', body: { number: n, done: true } });
   if(res.ok && res.data && res.data.ok){
     phonesServer.online = true;
     if(res.data.count != null) phonesServer.count = Number(res.data.count);
@@ -4612,7 +4619,7 @@ function renderFilterList(){
   });
   list.querySelectorAll('[data-fv-done]').forEach(btn => {
     btn.onclick = () => { setPhoneDone(btn.dataset.fvDone, true); };
-  });
+  });  renderDoneRestore();
 }
 function setFilterMode(on){
   filterMode = !!on;
@@ -4625,6 +4632,7 @@ function setFilterMode(on){
   if(ft) ft.classList.toggle('active', filterMode);
   if(filterMode){ renderFilterList(); if(canSeeUnits()) initPhones(); }
 }
+if($('fvRestoreBtn')) $('fvRestoreBtn').onclick = () => { pushBackupDone(); };
 if($('fvAdd')){
   $('fvAdd').onclick = async () => {
     const phone = String($('fvPhone').value || '').replace(/\D/g, '');
