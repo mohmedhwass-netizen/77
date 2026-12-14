@@ -681,10 +681,15 @@ body.is-readonly [data-del]{display:none!important}
 .car-empty{text-align:center;color:var(--text-sub);font-weight:700;padding:40px 0}
 .hidden-badge{display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:800;color:#fbbf24;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.12);border-radius:999px;padding:2px 8px}
 @media(max-width:680px){
-  .car-stage{height:520px;perspective:1200px}
-  .car-ring .card{--cw:min(250px,68vw)}
-  .unit-stats{gap:4px}
-  .unit-stats .ustat{padding:6px 2px 5px}
+  .car-stage{height:600px;perspective:1200px}
+  .car-ring .card{--cw:min(240px,62vw)}
+  /* على الموبايل الأرقام بتتقسم 2×2 عشان كل رقم يبان كامل بحجم مقروء */
+  .unit-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .unit-stats .ustat{padding:8px 6px 7px}
+  .unit-stats .ulbl{font-size:10px}
+  .unit-stats .uval{font-size:13px;letter-spacing:0}
+  .unit-stats .ustat.is-off .uval{font-size:12px}
+  .unit-stats .uico{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){ .car-ring .card{transition:none} }
 
