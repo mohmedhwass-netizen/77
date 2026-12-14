@@ -4163,6 +4163,8 @@ async function pushPendingDone(){
     /* اللي السيرفر شايفه معمول خلاص بيتشال من الانتظار */
     saveDonePending(left);
     if(!left.length){
+      /* خلصت القايمة: الرفع بيحصل مرة واحدة بس لكل جهاز، وبعدها السيرفر هو المصدر */
+      try{ localStorage.setItem('noor_done_push_done', '1'); localStorage.removeItem(DONE_PENDING_STORE); }catch(_){}
       if(!localStorage.getItem('noor_done_none_note')){
         try{ localStorage.setItem('noor_done_none_note', '1'); }catch(_){}
         showNotice('مفيش علامات «تم» محتاجة ترفع — كلها كانت على السيرفر.');
@@ -4186,7 +4188,11 @@ async function pushPendingDone(){
         }
       });
     }
-    saveDonePending(failed);
+    if(failed.length){
+      saveDonePending(failed);
+    }else{
+      try{ localStorage.setItem('noor_done_push_done', '1'); localStorage.removeItem(DONE_PENDING_STORE); }catch(_){}
+    }
     if(pushed){
       showNotice('اترفعت ' + pushed + ' علامة «تم» على السيرفر ✓');
       await loadPhonesFromServer();
@@ -4204,7 +4210,9 @@ async function initPhones(){
   /* نحفظ علامات الجهاز في قائمة انتظار قبل أي تحديث من السيرفر، عشان ما تضيعش */
   try{
     localStorage.removeItem('noor_done_push_v1');
-    if(localDone.length) saveDonePending(loadDonePending().concat(localDone));
+    if(localDone.length && !localStorage.getItem('noor_done_push_done')){
+      saveDonePending(loadDonePending().concat(localDone));
+    }
   }catch(_){}
   const res = await phonesCall('/api/phones');
   const ok = !!(res.ok && res.data && res.data.ok);
