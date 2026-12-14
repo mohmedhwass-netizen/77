@@ -2662,6 +2662,14 @@ function unitIsComplete(u){
 let unitsView = 'carousel';
 try{ unitsView = localStorage.getItem('noor_view') === 'grid' ? 'grid' : 'carousel'; }catch(_){ unitsView = 'carousel'; }
 
+/* رابط واتساب: الأرقام اللي بتبدأ بـ20 تفضل زي ما هي، اللي بتبدأ بـ0 نشيل الصفر ونحط 20، وأي رقم تاني (بكود دولته) يفضل زي ما هو */
+function waLink(phone){
+  const digits = String(phone || '').replace(/\D/g, '');
+  if(!digits) return 'https://wa.me/';
+  if(digits.startsWith('20')) return 'https://wa.me/' + digits;
+  if(digits.startsWith('0')) return 'https://wa.me/20' + digits.slice(1);
+  return 'https://wa.me/' + digits;
+}
 function cardHtml(u, mode){
 
     const bDate = formatBooking(u);
@@ -2687,7 +2695,7 @@ function cardHtml(u, mode){
      .map(r => `<div class="drow"><b>${esc(r[0])}</b><span>${esc(String(r[1]))}</span></div>`).join('');
     const contactPhone = cleanPhone;
     const waLabel = 'واتساب المالك';
-    const waHref = contactPhone ? `https://wa.me/${contactPhone.startsWith('2') ? contactPhone : '2' + contactPhone}` : 'https://wa.me/';
+    const waHref = waLink(contactPhone);
 
     return `
  <article class="card">
@@ -2811,7 +2819,7 @@ function specThumbHtml(u, selected){
 }
 function specCardHtml(u){
   const cleanPhone = String(u.owner || '').replace(/\D/g, '');
-  const waHref = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('2') ? cleanPhone : '2' + cleanPhone}` : 'https://wa.me/';
+  const waHref = waLink(cleanPhone);
   const bookYear = u.bYear ? `20${u.bYear}` : '';
   const head = `<div class="spec-head"><b>${esc(u.type || 'وحدة')} — مدينة نور${u.q ? ' (' + esc(u.q) + ')' : ''}</b><span>${u.rooms ? esc(u.rooms) + ' غرف' : ''}</span></div>`;
   const cells = [
