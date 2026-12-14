@@ -2365,6 +2365,7 @@ function render(){
 
   const cardsHtml = list.map(u => {
     const bDate = formatBooking(u);
+    const bookYear = u.bYear ? `20${u.bYear}` : '';
     const photos = Array.isArray(u.photos) ? u.photos.filter(Boolean) : [];
     const docs = Array.isArray(u.docs) ? u.docs : [];
     const idx = photoIndices[u.id] || 0;
@@ -2419,9 +2420,9 @@ function render(){
        <span class="uico">💰</span><span class="ulbl">التوتال</span>
        <span class="uval">${Number(u.total) ? fmt(u.total) : 'غير متاح'}</span>
      </div>
-     <div class="ustat${bDate ? '' : ' is-off'}">
+     <div class="ustat${bookYear ? '' : ' is-off'}">
        <span class="uico">📅</span><span class="ulbl">الحجز</span>
-       <span class="uval">${bDate ? esc(bDate) : 'غير متاح'}</span>
+       <span class="uval">${bookYear ? esc(bookYear) : 'غير متاح'}</span>
      </div>
    </div>
 
