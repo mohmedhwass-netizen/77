@@ -1484,6 +1484,35 @@ body.filter-mode .cmp-bar{display:none!important}
 .fv-wa.is-done{background:var(--input-bg);color:var(--muted);box-shadow:none;font-size:11px;padding:9px 10px;cursor:default;pointer-events:none}
 .fv-done.is-on{background:var(--accent);color:#04121a;border-color:var(--accent);cursor:default;opacity:.9}
 .fv-done.is-on:hover{background:var(--accent);color:#04121a}
+.vc-body{display:flex;flex-direction:column;gap:12px}
+.vc-result[hidden]{display:none}
+.vc-result{
+  display:flex;flex-direction:column;gap:9px;align-items:center;text-align:center;
+  padding:13px;border-radius:14px;border:1px dashed var(--accent-border);background:var(--input-bg);
+}
+.vc-note{margin:0;font-size:12px;font-weight:900;color:var(--accent)}
+.vc-code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;font-weight:900;
+  letter-spacing:1px;color:var(--white);word-break:break-all;line-height:1.3;
+}
+.vc-copy{
+  border:1px solid rgba(16,185,129,0.55);background:#10b981;color:#031b11;
+  border-radius:11px;padding:9px 18px;font-size:12.5px;font-weight:900;cursor:pointer;
+}
+.vc-list{display:flex;flex-direction:column;gap:8px}
+.vc-row{
+  display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:13px;
+  background:var(--card-bg);border:1px solid rgba(148,163,184,0.18);
+}
+.vc-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.vc-info b{font-size:13px;font-weight:900;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-meta{font-size:11px;font-weight:800;color:var(--muted)}
+.vc-rev{
+  flex:0 0 auto;border:1px solid rgba(248,113,113,0.5);background:rgba(248,113,113,0.12);
+  color:#fca5a5;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:900;cursor:pointer;font-family:inherit;
+}
+.vc-empty{padding:16px 12px;text-align:center;border-radius:13px;border:1px dashed var(--accent-border);color:var(--muted);font-size:12px;font-weight:800;background:var(--input-bg)}
+
 .fv-add{
   display:grid;grid-template-columns:1.1fr 1fr auto;gap:9px;align-items:end;
   margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,0.16);
@@ -2042,6 +2071,28 @@ body.is-locked .cmp-bar{display:none!important}
     <div class="formactions" style="margin-top:12px">
       <button type="button" class="primary" id="dialogOkBtn">تأكيد</button>
       <button type="button" class="softbtn" id="dialogCancelBtn">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="vcModal" role="dialog" aria-modal="true" aria-labelledby="vcTitle">
+  <div class="modalbox" style="max-width:460px">
+    <div class="modalhead">
+      <h2 id="vcTitle" style="margin:0;font-size:18px">أكواد المشاهدة</h2>
+      <button type="button" class="close" id="vcClose" aria-label="إغلاق">×</button>
+    </div>
+    <div class="vc-body">
+      <div class="field">
+        <label for="vcLabel">لمين؟ (اختياري)</label>
+        <input id="vcLabel" type="text" maxlength="40" placeholder="اسم أو ملاحظة">
+      </div>
+      <button type="button" class="primary" id="vcCreate" style="width:100%">إنشاء كود جديد</button>
+      <div class="vc-result" id="vcResult" hidden>
+        <p class="vc-note">انسخه دلوقتي، مش هيظهر تاني</p>
+        <div class="vc-code" id="vcCodeText" dir="ltr"></div>
+        <button type="button" class="vc-copy" id="vcCopy">نسخ الكود</button>
+      </div>
+      <div class="vc-list" id="vcList"></div>
     </div>
   </div>
 </div>
@@ -4278,7 +4329,7 @@ async function openViewerCodeDialog(errorText){
   if(!codeBtn) return;
   codeBtn.onclick = () => {
     if(ownerKey){
-      openDialog({ title: 'تفعيل الجهاز', message: 'الجهاز ده مفعّل بالفعل.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+      vcOpen();
       return;
     }
     if(viewerCode){
@@ -4287,6 +4338,139 @@ async function openViewerCodeDialog(errorText){
     }
     openViewerCodeDialog();
   };
+})();
+
+/* ===== إدارة أكواد المشاهدة — للمالك بس ===== */
+const VC_ENDPOINT = '/api/viewer-codes';
+function vcOpen(){
+  const m = $('vcModal');
+  if(!m) return;
+  m.classList.add('show');
+  vcShowCode('');
+  vcLoadList();
+}
+function vcClose(){ const m = $('vcModal'); if(m) m.classList.remove('show'); }
+function vcShowCode(code){
+  const box = $('vcResult'), txt = $('vcCodeText');
+  if(!box || !txt) return;
+  if(!code){ box.hidden = true; txt.textContent = ''; return; }
+  txt.textContent = code;
+  box.hidden = false;
+}
+function vcFmtWhen(ts){
+  if(!ts) return '';
+  const d = new Date(typeof ts === 'number' ? ts : String(ts));
+  if(isNaN(d.getTime())) return '';
+  try{ return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }); }
+  catch(_){ return d.toISOString().slice(0, 10); }
+}
+function vcPickList(data){
+  if(Array.isArray(data)) return data;
+  if(!data || typeof data !== 'object') return [];
+  const keys = ['codes', 'viewer_codes', 'viewerCodes', 'items', 'list', 'data'];
+  for(const k of keys){ if(Array.isArray(data[k])) return data[k]; }
+  return [];
+}
+function vcRowKey(c){ return c && (c.code || c.id || c.hash || c.key || c.token) || ''; }
+function vcRenderList(rows){
+  const box = $('vcList');
+  if(!box) return;
+  if(!rows.length){
+    box.innerHTML = '<div class="vc-empty">مفيش أكواد مشاهدة لسه.</div>';
+    return;
+  }
+  box.innerHTML = rows.map(c => {
+    const label = c.label || c.name || 'بدون اسم';
+    const uses = (c.uses != null ? c.uses : (c.use_count != null ? c.use_count : null));
+    const last = vcFmtWhen(c.last_used || c.last_used_at || c.lastUsed);
+    const exp = vcFmtWhen(c.expires_at || c.expires || c.expiresAt);
+    const parts = [];
+    if(uses != null) parts.push('اتفتح ' + uses + ' مرة');
+    if(last) parts.push('آخر استخدام ' + last);
+    if(exp) parts.push('لحد ' + exp);
+    return '<div class="vc-row">'
+      + '<div class="vc-info"><b>' + esc(label) + '</b><span class="vc-meta">' + esc(parts.join(' · ') || 'لسه متفتحش') + '</span></div>'
+      + '<button type="button" class="vc-rev" data-vc-rev="' + esc(String(vcRowKey(c))) + '">إلغاء</button>'
+      + '</div>';
+  }).join('');
+  box.querySelectorAll('[data-vc-rev]').forEach(btn => { btn.onclick = () => vcRevoke(btn.dataset.vcRev); });
+}
+async function vcLoadList(){
+  const box = $('vcList');
+  if(!box) return;
+  box.innerHTML = '<div class="vc-empty">بتحميل…</div>';
+  try{
+    const res = await fetch(API_BASE + VC_ENDPOINT, { headers: { 'Accept': 'application/json', 'X-Owner-Key': ownerKey }, cache: 'no-store' });
+    let data = null;
+    try{ data = await res.json(); }catch(_){ data = null; }
+    if(!res.ok){ box.innerHTML = '<div class="vc-empty">مش قادر أجيب الأكواد دلوقتي.</div>'; return; }
+    vcRenderList(vcPickList(data));
+  }catch(_){
+    box.innerHTML = '<div class="vc-empty">مش قادر أوصل للسيرفر دلوقتي.</div>';
+  }
+}
+async function vcCreate(){
+  const btn = $('vcCreate'), inp = $('vcLabel');
+  const label = String((inp && inp.value) || '').trim();
+  if(btn){ btn.disabled = true; btn.textContent = 'بينشئ…'; }
+  vcShowCode('');
+  let res = null, data = null;
+  try{
+    res = await fetch(API_BASE + VC_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Owner-Key': ownerKey },
+      body: JSON.stringify({ label, days: 30 }),
+      cache: 'no-store'
+    });
+    try{ data = await res.json(); }catch(_){ data = null; }
+  }catch(_){ res = null; }
+  if(btn){ btn.disabled = false; btn.textContent = 'إنشاء كود جديد'; }
+  if(!res || !res.ok || !data){
+    openDialog({ title: 'أكواد المشاهدة', message: 'مش قادر أنشئ كود دلوقتي.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+    return;
+  }
+  const code = data.code || data.viewer_code || data.viewerCode || '';
+  if(!code){
+    openDialog({ title: 'أكواد المشاهدة', message: 'الكود اتكوّن بس الرد مش فيه كود واضح.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+    return;
+  }
+  vcShowCode(String(code));
+  if(inp) inp.value = '';
+  vcLoadList();
+}
+async function vcRevoke(key){
+  if(!key) return;
+  const ok = await openDialog({ title: 'إلغاء كود', message: 'الكود ده هيتوقف ومش هيفتح تاني. تأكد؟', withInput: false, okText: 'إلغاء الكود', cancelText: 'رجوع' });
+  if(!ok) return;
+  try{
+    const res = await fetch(API_BASE + VC_ENDPOINT + '/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Owner-Key': ownerKey },
+      body: JSON.stringify({ code: key }),
+      cache: 'no-store'
+    });
+    if(!res.ok){
+      openDialog({ title: 'إلغاء كود', message: 'مش قادر ألغي الكود دلوقتي.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+      return;
+    }
+  }catch(_){
+    openDialog({ title: 'إلغاء كود', message: 'مش قادر أوصل للسيرفر دلوقتي.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+    return;
+  }
+  vcLoadList();
+}
+(function(){
+  if($('vcClose')) $('vcClose').onclick = vcClose;
+  if($('vcCreate')) $('vcCreate').onclick = vcCreate;
+  if($('vcCopy')) $('vcCopy').onclick = async () => {
+    const code = (($('vcCodeText') || {}).textContent || '').trim();
+    if(!code) return;
+    const ok = await copyTextSafe(code);
+    if(ok) showNotice('تم النسخ ✓');
+    else openDialog({ title: 'الكود', message: code, withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+  };
+  const m = $('vcModal');
+  if(m) m.onclick = e => { if(e.target === m) vcClose(); };
 })();
 function renderFilterList(){
   const list = $('fvList'), counter = $('fvCount');
