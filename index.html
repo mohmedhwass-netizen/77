@@ -2339,12 +2339,14 @@ async function bootUnits(){
     showNotice('مش قادر أوصل للسيرفر دلوقتي، بيعرض نسخة محفوظة على الجهاز.');
   }
   if(ownerKey) await migrateLocalUnits();
+  await initPhones();
   startUnitsPolling();
   window.addEventListener('hashchange', async () => {
     const claimed = await claimFromHash();
     if(claimed){
       await loadUnitsFromServer();
       await migrateLocalUnits();
+      await initPhones();
     }
   });
 }
@@ -3805,9 +3807,11 @@ const FILTER_NUMBERS_SEED = [
 ];
 
 const FILTER_STORE = 'noor_filter_numbers';
+const PHONES_SEEDED_STORE = 'noor_phones_seeded';
 let filterNumbers = null;
 let lastFilterMsg = -1;
 let filterMode = false;
+let phonesServer = { online: false, count: 0, doneCount: 0, version: '' };
 
 /* الأرقام اللي بنعرف نفتحلها واتساب (كود دولة + باقي الرقم) */
 function filterPhoneOk(digits){
@@ -3828,6 +3832,107 @@ function loadFilterNumbers(){
 }
 function saveFilterNumbers(){
   try { localStorage.setItem(FILTER_STORE, JSON.stringify(loadFilterNumbers())); }catch(_){}
+}
+
+/* ===== تخزين الأرقام على السيرفر (نفس الوركر) =====
+   السيرفر هو المصدر، والنسخة المحلية كاش بس. من غير مفتاح الجهاز
+   الطلبات بترجع 401، والقائمة المحلية بتفضل ظاهرة زي ما هي. */
+function phonesHeaders(){
+  const h = {};
+  if(ownerKey) h['X-Owner-Key'] = ownerKey;
+  else {
+    let admin = '';
+    try { admin = localStorage.getItem('noor_admin_key') || ''; }catch(_){ admin = ''; }
+    if(admin) h['X-Admin-Key'] = admin;
+  }
+  return h;
+}
+async function phonesCall(path, { method = 'GET', body = null } = {}){
+  try{
+    const res = await fetch(API_BASE + path, {
+      method,
+      headers: Object.assign({ 'Accept': 'application/json' }, body ? { 'Content-Type': 'application/json' } : {}, phonesHeaders()),
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store'
+    });
+    let data = null;
+    try { data = await res.json(); }catch(_){ data = null; }
+    return { status: res.status, ok: res.ok, data };
+  }catch(_){
+    return { status: 0, ok: false, data: null };
+  }
+}
+function phonesCacheNames(){
+  const names = {};
+  loadFilterNumbers().forEach(n => { if(n.name) names[n.phone] = n.name; });
+  return names;
+}
+function adoptServerPhones(data){
+  if(!data || !Array.isArray(data.phones)) return false;
+  const names = phonesCacheNames();
+  const rows = data.phones.map(p => ({
+    id: 'p' + String(p.number),
+    name: names[String(p.number)] || '',
+    phone: String(p.number || '').replace(/\D/g, ''),
+    done: !!p.done
+  })).filter(n => n.phone);
+  filterNumbers = rows;
+  phonesServer = {
+    online: true,
+    count: Number(data.count != null ? data.count : rows.length),
+    doneCount: Number(data.done_count != null ? data.done_count : rows.filter(n => n.done).length),
+    version: String(data.version || '')
+  };
+  saveFilterNumbers();
+  renderFilterList();
+  return true;
+}
+async function loadPhonesFromServer(){
+  const res = await phonesCall('/api/phones');
+  if(res.ok && res.data && res.data.ok && adoptServerPhones(res.data)) return true;
+  phonesServer.online = false;
+  return false;
+}
+async function seedPhonesToServer(){
+  const numbers = loadFilterNumbers().map(n => n.phone).filter(Boolean);
+  if(!numbers.length) return false;
+  const res = await phonesCall('/api/phones/seed', { method: 'POST', body: { numbers } });
+  if(res.ok && res.data && res.data.ok){
+    try { localStorage.setItem(PHONES_SEEDED_STORE, String(res.data.version || '1')); }catch(_){}
+    await loadPhonesFromServer();
+    return true;
+  }
+  return false;
+}
+async function initPhones(){
+  const loaded = await loadPhonesFromServer();
+  if(loaded && phonesServer.count === 0) await seedPhonesToServer();
+  if(filterMode) renderFilterList();
+}
+async function setPhoneDone(number, done){
+  const n = String(number || '').replace(/\D/g, '');
+  if(!n) return;
+  filterNumbers = loadFilterNumbers().map(r => r.phone === n ? Object.assign({}, r, { done: !!done }) : r);
+  saveFilterNumbers();
+  renderFilterList();
+  const res = await phonesCall('/api/phones/done', { method: 'POST', body: { number: n, done: !!done } });
+  if(res.ok && res.data && res.data.ok){
+    phonesServer.online = true;
+    if(res.data.count != null) phonesServer.count = Number(res.data.count);
+    if(res.data.done_count != null) phonesServer.doneCount = Number(res.data.done_count);
+    if(res.data.version != null) phonesServer.version = String(res.data.version);
+  }else{
+    phonesServer.online = false;
+  }
+}
+async function deletePhone(number){
+  const n = String(number || '').replace(/\D/g, '');
+  if(!n) return;
+  filterNumbers = loadFilterNumbers().filter(r => r.phone !== n);
+  saveFilterNumbers();
+  renderFilterList();
+  const res = await phonesCall('/api/phones?number=' + encodeURIComponent(n), { method: 'DELETE' });
+  if(!(res.ok && res.data && res.data.ok)) phonesServer.online = false;
 }
 /* رسالة عشوائية، ومن غير ما تتكرر مرتين ورا بعض */
 function pickFilterMessage(){
@@ -3861,7 +3966,7 @@ function renderFilterList(){
     return `<div class="fv-row">`
       + `<div class="fv-info">${name}<span dir="ltr">${esc(n.phone)}</span></div>`
       + wa
-      + `<button type="button" class="fv-done" data-fv-done="${esc(n.id)}" title="خلصت منه — شيله من القائمة" aria-label="خلصت منه">✓</button>`
+      + `<button type="button" class="fv-done" data-fv-done="${esc(n.phone)}" title="خلصت منه — شيله من القائمة" aria-label="خلصت منه">✓</button>`
       + `</div>`;
   }).join('');
 
@@ -3872,11 +3977,7 @@ function renderFilterList(){
     setHref();
   });
   list.querySelectorAll('[data-fv-done]').forEach(btn => {
-    btn.onclick = () => {
-      filterNumbers = loadFilterNumbers().map(n => n.id === btn.dataset.fvDone ? Object.assign({}, n, { done: true }) : n);
-      saveFilterNumbers();
-      renderFilterList();
-    };
+    btn.onclick = () => { setPhoneDone(btn.dataset.fvDone, true); };
   });
 }
 function setFilterMode(on){
@@ -3891,16 +3992,18 @@ function setFilterMode(on){
   if(filterMode) renderFilterList();
 }
 if($('fvAdd')){
-  $('fvAdd').onclick = () => {
+  $('fvAdd').onclick = async () => {
     const phone = String($('fvPhone').value || '').replace(/\D/g, '');
     const name = String($('fvName').value || '').trim();
     if(!phone) return;
     filterNumbers = loadFilterNumbers();
     if(filterNumbers.some(n => n.phone === phone)){ $('fvPhone').value = ''; $('fvName').value = ''; return; }
-    filterNumbers.push({ id: 'n' + Date.now(), name, phone, done: false });
+    filterNumbers.push({ id: 'p' + phone, name, phone, done: false });
     saveFilterNumbers();
     $('fvPhone').value = ''; $('fvName').value = '';
     renderFilterList();
+    const res = await phonesCall('/api/phones/seed', { method: 'POST', body: { numbers: [phone] } });
+    if(res.ok && res.data && res.data.ok) await loadPhonesFromServer();
   };
 }
 if($('filterTab')){
