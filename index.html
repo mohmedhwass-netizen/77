@@ -1643,7 +1643,7 @@ body.viewer-open{overflow:hidden}
 <div class="photo-viewer" id="photoViewer" role="dialog" aria-modal="true" aria-label="عارض الصور" aria-hidden="true">
   <div class="pv-bar">
     <button type="button" class="pv-btn" id="pvClose" aria-label="إغلاق العارض">✕ إغلاق</button>
-    <span class="pv-count" id="pvCount"></span>
+    <span class="pv-count" id="pvCount" dir="ltr"></span>
     <button type="button" class="pv-btn dl" id="pvDownload">⬇ تحميل الصورة</button>
   </div>
   <div class="pv-stage" id="pvStage">
@@ -2479,7 +2479,7 @@ function render(){
       <img class="unit-photo" src="${currentPhoto}" alt="${esc(u.type)}" data-photo="${u.id}" data-photo-index="${idx}" onerror="this.src='https://placehold.co/600x360/0e2629/99f6e4?text=Noor+City'">
       <button type="button" class="photo-open-btn" data-photo="${u.id}" data-photo-index="${idx}" aria-label="تكبير الصورة">🔍 تكبير</button>
       ${photos.length > 1 ? `
-        <span class="photo-counter">${idx + 1} / ${photos.length}</span>
+        <span class="photo-counter" dir="ltr">${idx + 1} / ${photos.length}</span>
         <button type="button" class="carousel-btn prev" data-slide="${u.id}" data-dir="-1" aria-label="الصورة السابقة">❮</button>
         <button type="button" class="carousel-btn next" data-slide="${u.id}" data-dir="1" aria-label="الصورة التالية">❯</button>
       ` : ''}
