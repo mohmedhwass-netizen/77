@@ -1478,6 +1478,25 @@ body.filter-mode .cmp-bar{display:none!important}
 }
 .fv-done:hover{background:var(--accent);color:#04121a}
 .fv-wa.is-off{background:var(--input-bg);color:var(--muted);box-shadow:none;font-size:11px;padding:9px 10px}
+.fv-recover{margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,0.16)}
+.fv-rec-btn{
+  width:100%;border:1px dashed var(--accent-border);background:var(--input-bg);color:var(--accent);
+  border-radius:13px;padding:11px;font-size:12.5px;font-weight:900;font-family:inherit;cursor:pointer;
+}
+.fv-rec-out{margin-top:10px;display:flex;flex-direction:column;gap:9px}
+.fv-rec-out[hidden]{display:none}
+.fv-rec-note{margin:0;font-size:12px;font-weight:800;color:var(--text-sub);line-height:1.6}
+.fv-rec-list{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;
+  color:var(--white);background:var(--card-bg);border:1px solid rgba(148,163,184,0.22);
+  border-radius:12px;padding:11px;max-height:220px;overflow:auto;white-space:pre-line;line-height:1.8;
+}
+.fv-rec-actions{display:flex;gap:8px}
+.fv-rec-copy,.fv-rec-clear{
+  flex:1;border-radius:11px;padding:10px;font-size:12px;font-weight:900;font-family:inherit;cursor:pointer;
+}
+.fv-rec-copy{background:#10b981;color:#031b11;border:1px solid rgba(16,185,129,0.5)}
+.fv-rec-clear{background:rgba(248,113,113,0.12);color:#fca5a5;border:1px solid rgba(248,113,113,0.5)}
 .fv-row.is-done{background:var(--input-bg);border-color:rgba(148,163,184,0.10)}
 .fv-row.is-done .fv-info b{color:var(--text-sub)}
 .fv-row.is-done .fv-info span{text-decoration:line-through;color:var(--muted)}
@@ -1681,6 +1700,17 @@ body.is-locked .cmp-bar{display:none!important}
   </div>
 
   <div class="fv-list" id="fvList"></div>
+  <div class="fv-recover">
+    <button type="button" class="fv-rec-btn" id="fvRecoverBtn">استرجاع الأرقام اللي كانت معمول عليها تم</button>
+    <div class="fv-rec-out" id="fvRecoverOut" hidden>
+      <p class="fv-rec-note" id="fvRecoverNote"></p>
+      <div class="fv-rec-list" id="fvRecoverList" dir="ltr"></div>
+      <div class="fv-rec-actions">
+        <button type="button" class="fv-rec-copy" id="fvRecoverCopy">نسخ الأرقام</button>
+        <button type="button" class="fv-rec-clear" id="fvRecoverClear">امسح بعد ما نسخت</button>
+      </div>
+    </div>
+  </div>
 
   <div class="fv-add">
     <div class="fv-field">
@@ -4040,6 +4070,8 @@ let filterNumbers = null;
 let lastFilterMsg = -1;
 let filterMode = false;
 let phonesServer = { online: false, count: 0, doneCount: 0, version: '' };
+/* نسخة الاسترجاع: مفيش أي كتابة على السيرفر من الأرقام */
+const RECOVERY_MODE = true;
 
 /* الأرقام اللي بنعرف نفتحلها واتساب (كود دولة + باقي الرقم) */
 function filterPhoneOk(digits){
@@ -4121,6 +4153,7 @@ async function loadPhonesFromServer(){
   return false;
 }
 async function seedPhonesToServer(numbers){
+  if(RECOVERY_MODE) return false;
   const list = (Array.isArray(numbers) ? numbers : loadFilterNumbers().map(n => n.phone)).map(x => String(x || '').replace(/\D/g, '')).filter(Boolean);
   if(!list.length) return false;
   const res = await phonesCall('/api/phones/seed', { method: 'POST', ownerOnly: true, body: { numbers: list } });
@@ -4140,18 +4173,6 @@ async function seedPhonesToServer(numbers){
   return false;
 }
 async function initPhones(){
-  /* تصفير علامات «تم» القديمة اللي محفوظة على الأجهزة — مرة واحدة لكل جهاز.
-     السيرفر هو اللي بيحدد «تم» من دلوقتي، وأي علامة قديمة على الجهاز تتشال. */
-  try{
-    if(!localStorage.getItem('noor_done_reset_v1')){
-      const rows = JSON.parse(localStorage.getItem(FILTER_STORE) || 'null');
-      if(Array.isArray(rows)){
-        localStorage.setItem(FILTER_STORE, JSON.stringify(rows.map(r => Object.assign({}, r, { done: false }))));
-      }
-      localStorage.setItem('noor_done_reset_v1', '1');
-      filterNumbers = null;
-    }
-  }catch(_){}
   /* بناخد نسخة من الأرقام اللي على الجهاز قبل أي حاجة، عشان ما نضيّعهاش
      لو السيرفر رجع فاضي (أول مرة) */
   const localNumbers = loadFilterNumbers().map(n => n.phone).filter(Boolean);
@@ -4187,6 +4208,7 @@ async function setPhoneDone(number, done){
   filterNumbers = loadFilterNumbers().map(r => r.phone === n ? Object.assign({}, r, { done: !!done }) : r);
   saveFilterNumbers();
   renderFilterList();
+  if(RECOVERY_MODE) return;
   const res = await phonesCall('/api/phones/done', { method: 'POST', body: { number: n, done: !!done } });
   if(res.ok && res.data && res.data.ok){
     phonesServer.online = true;
@@ -4206,7 +4228,7 @@ async function setPhoneDone(number, done){
 }
 async function deletePhone(number){
   const n = String(number || '').replace(/\D/g, '');
-  if(!n) return;
+  if(!n || RECOVERY_MODE) return;
   filterNumbers = loadFilterNumbers().filter(r => r.phone !== n);
   saveFilterNumbers();
   renderFilterList();
@@ -4555,6 +4577,46 @@ function setFilterMode(on){
   if(ft) ft.classList.toggle('active', filterMode);
   if(filterMode){ renderFilterList(); if(canSeeUnits()) initPhones(); }
 }
+/* ===== استرجاع الأرقام اللي كانت معمول عليها تم (نسخة مؤقتة) ===== */
+(function(){
+  const btn = $('fvRecoverBtn');
+  if(!btn) return;
+  const out = $('fvRecoverOut'), listEl = $('fvRecoverList'), note = $('fvRecoverNote');
+  function localDone(){
+    let rows = [];
+    try{ rows = JSON.parse(localStorage.getItem(FILTER_STORE) || '[]'); }catch(_){ rows = []; }
+    if(!Array.isArray(rows)) return [];
+    return rows.filter(r => r && r.done).map(r => String(r.phone || '').replace(/\D/g, '')).filter(Boolean);
+  }
+  btn.onclick = () => {
+    const nums = localDone();
+    if(out) out.hidden = false;
+    if(listEl) listEl.textContent = nums.length ? nums.join('\n') : 'مفيش أرقام معمول عليها تم محفوظة على الجهاز.';
+    if(note) note.textContent = nums.length
+      ? ('الجهاز فيه ' + nums.length + ' رقم معمول عليهم تم. انسخهم الأول، وبعدها امسح.')
+      : 'مفيش علامات محفوظة على الجهاز دلوقتي.';
+  };
+  if($('fvRecoverCopy')) $('fvRecoverCopy').onclick = async () => {
+    const t = (listEl && listEl.textContent) || '';
+    const ok = await copyTextSafe(t);
+    if(ok) showNotice('تم النسخ ✓');
+    else openDialog({ title: 'الأرقام', message: t, withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+  };
+  if($('fvRecoverClear')) $('fvRecoverClear').onclick = async () => {
+    const yes = await openDialog({ title: 'مسح العلامات', message: 'هتمسح علامات تم من على الجهاز بس. متأكد إنك نسخت الأرقام؟', withInput: false, okText: 'امسح', cancelText: 'رجوع' });
+    if(!yes) return;
+    try{
+      const rows = JSON.parse(localStorage.getItem(FILTER_STORE) || '[]');
+      if(Array.isArray(rows)){
+        localStorage.setItem(FILTER_STORE, JSON.stringify(rows.map(r => Object.assign({}, r, { done: false }))));
+      }
+    }catch(_){}
+    filterNumbers = null;
+    renderFilterList();
+    if(out) out.hidden = true;
+    showNotice('اتمسحت من على الجهاز ✓');
+  };
+})();
 if($('fvAdd')){
   $('fvAdd').onclick = async () => {
     const phone = String($('fvPhone').value || '').replace(/\D/g, '');
