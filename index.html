@@ -2656,6 +2656,59 @@ function buildAd(u, mode='short'){
   return mode === 'long' ? longAd : shortAd;
 }
 
+/* ===== مشاركة الوحدة: نص جاهز من غير رقم المالك ولا اسمه ===== */
+const SHARE_PAGE_LINK = 'https://mohmedhwass-netizen.github.io/77/';
+function shareTextScrub(text, owner, keepNums){
+  let t = String(text || '');
+  const ownerDigits = String(owner || '').replace(/\D/g, '');
+  if(ownerDigits.length >= 8){
+    t = t.split(ownerDigits).join(' ');
+    if(ownerDigits.startsWith('20')) t = t.split(ownerDigits.slice(2)).join(' ');
+  }
+  const keep = new Set((keepNums || []).map(n => String(n == null ? '' : n).replace(/\D/g, '')).filter(n => n.length >= 8));
+  t = t.replace(/\d{8,}/g, m => keep.has(m) ? m : ' ');
+  return t.replace(/[ \t]{2,}/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function buildShareText(u){
+  const areaNum = Number(digitsOnly(u.area));
+  const money = v => Number(digitsOnly(v)) ? `${fmt(digitsOnly(v))} جنيه` : '';
+  const rows = [
+    ['النوع', u.type || ''],
+    ['المساحة', areaNum ? `${fmt(areaNum)} م²` : ''],
+    ['التوتل', money(u.total)],
+    ['المدفوع', money(u.paid)],
+    ['الأوفر', money(u.offer)],
+    ['الحجز', formatBooking(u)],
+    ['الغرف', u.rooms ? `${u.rooms} غرف` : '']
+  ].filter(r => r[1]);
+  const desc = shareTextScrub(u.description, u.owner, [u.area, u.paid, u.offer, u.total]);
+  return [
+    `🏠 ${u.type || 'وحدة'} في مدينة نور`,
+    '',
+    rows.map(r => `• ${r[0]}: ${r[1]}`).join('\n'),
+    desc ? '\n' + desc : '',
+    '',
+    SHARE_PAGE_LINK
+  ].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+async function shareUnit(u, btn){
+  if(!u) return;
+  const text = buildShareText(u);
+  if(navigator.share){
+    try{ await navigator.share({ text }); return; }
+    catch(err){ if(err && err.name === 'AbortError') return; }
+  }
+  const copied = await copyTextSafe(text);
+  if(copied && btn){
+    const orig = btn.innerHTML;
+    btn.classList.add('copied');
+    btn.textContent = 'تم النسخ ✓';
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = orig; }, 1500);
+  }else if(!copied){
+    await openDialog({ title: 'مشاركة', message: text, withInput: false, okText: 'حسناً', cancelText: 'إغلاق' });
+  }
+}
+
 function updateModalAdPreview(){
   const draft = {
     type: modalType,
@@ -2959,6 +3012,7 @@ function cardHtml(u, mode){
        <button type="button" class="ad-cell" data-copy-ad="long" data-id="${u.id}" title="نسخ إعلان كبير" aria-label="إعلان طويل">📢 إعلان طويل</button>
        <button type="button" class="ad-cell" data-copy-ad="short" data-id="${u.id}" title="نسخ الإعلان" aria-label="إعلان صغير">📋 إعلان صغير</button>
      </div>
+     <button type="button" class="ad-cell" data-share="${u.id}" style="width:100%;margin-top:7px" title="مشاركة تفاصيل الوحدة" aria-label="مشاركة">📤 مشاركة</button>
    </div>
    <button type="button" class="details-btn" data-details="${u.id}" aria-expanded="${expandedCards.has(u.id) ? 'true' : 'false'}">تفاصيل <span class="det-arrow">${expandedCards.has(u.id) ? '▴' : '▾'}</span></button>
 
@@ -3677,6 +3731,12 @@ $('cards').onclick = async e => {
     det.setAttribute('aria-expanded', open ? 'false' : 'true');
     const arrow = det.querySelector('.det-arrow');
     if(arrow) arrow.textContent = open ? '▾' : '▴';
+    return;
+  }
+  const shareBtn = e.target.closest('[data-share]');
+  if(shareBtn){
+    const su = units.find(x => String(x.id) === String(shareBtn.dataset.share));
+    await shareUnit(su, shareBtn);
     return;
   }
   const adBtn = e.target.closest('[data-copy-ad]');
