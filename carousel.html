@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>وحدات نور سيتي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: dark teal glass stage, unit cards on a 3D arc; hovered card comes forward, others recede */
+:root{
+  --bg:#06141a; --bg2:#0b2128; --fg:#e8f3f1; --muted:#7fa19f; --line:#1d3b42;
+  --mint:#4fe3c1; --mint2:#17a58c; --blue:#37c3ff; --danger:#ff8e7a;
+  --font:'Cairo',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);color:var(--fg);
+  background:radial-gradient(90% 60% at 50% 0%,#0e3340 0%,var(--bg) 70%) var(--bg);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  overflow-x:hidden;display:flex;flex-direction:column;min-height:100%}
+header{display:flex;justify-content:space-between;align-items:center;padding-block:16px;gap:12px}
+.logo{font-weight:800;font-size:26px;letter-spacing:.06em;direction:ltr;
+  background:linear-gradient(180deg,#a6fff0,var(--mint2));-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 24px rgba(79,227,193,.25)}
+.count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.stage{flex:1;position:relative;perspective:1500px;perspective-origin:50% 40%;min-height:480px;display:flex;align-items:center;justify-content:center}
+.stage::after{content:"";position:absolute;left:8%;right:8%;bottom:4%;height:70px;background:radial-gradient(ellipse at center,rgba(79,227,193,.18),transparent 70%);pointer-events:none}
+.ring{position:relative;width:0;height:0;transform-style:preserve-3d}
+.card{--w:min(250px,62vw);position:absolute;width:var(--w);left:calc(var(--w)/-2);top:-215px;
+  border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid rgba(120,230,210,.16);
+  transform-style:preserve-3d;will-change:transform,opacity,filter;outline:none;
+  background:linear-gradient(160deg,rgba(18,52,62,.96),rgba(7,22,28,.98));
+  padding:12px;display:flex;flex-direction:column;gap:10px;text-align:right;
+  box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+.card:focus-visible{box-shadow:0 0 0 2px var(--mint)}
+.plan{position:relative;height:120px;border-radius:12px;background:#f3f6f6;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.plan svg{width:88%;height:88%}
+.badge{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(6,20,26,.85);border:1px solid rgba(120,230,210,.35);color:var(--fg)}
+.card h3{margin:0;font-size:19px;font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat{background:rgba(5,16,21,.7);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
+.stat small{display:block;font-size:10.5px;color:var(--muted)}
+.stat b{font-size:13px;font-variant-numeric:tabular-nums}
+.stat.offer b{color:var(--blue)} .stat.total b{color:var(--mint)}
+.stat.taken b{color:var(--danger)} .stat.free b{color:var(--mint)}
+.wa{display:block;text-align:center;font-weight:700;font-size:14px;padding:9px;border-radius:12px;background:#22c561;color:#04210f;border:0;font-family:inherit}
+.sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:0;transition:opacity .4s;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%)}
+.card.on .sheen{opacity:.5}
+.card.on{border-color:rgba(79,227,193,.55);box-shadow:0 0 0 1px rgba(79,227,193,.2),0 30px 70px -20px rgba(79,227,193,.35)}
+footer{padding-block:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.info{min-width:0}
+.info h2{margin:0;font-size:20px;font-weight:800}
+.info p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.btns{display:flex;gap:8px}
+button.nav{font:inherit;color:var(--fg);background:rgba(10,32,40,.8);border:1px solid var(--line);border-radius:12px;width:46px;height:46px;font-size:18px;cursor:pointer}
+button.nav:hover{border-color:var(--mint)}
+button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.card{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header><span class="logo">NOOR CITY</span><span class="count" id="count"></span></header>
+<div class="stage" id="stage"><div class="ring" id="ring"></div></div>
+<footer>
+  <div class="info"><h2 id="t"></h2><p id="d"></p></div>
+  <div class="btns">
+    <button class="nav" id="next" aria-label="التالي">→</button>
+    <button class="nav" id="prev" aria-label="السابق">←</button>
+  </div>
+</footer>
+
+<script>
+// عدّل البيانات دي ببيانات وحداتك الحقيقية (صورة المخطط: ضيف حقل img وحط مكان الـ SVG)
+const units=[
+ {type:"شقة",   area:119, total:4566010, offer:1750000, free:false, year:"2024"},
+ {type:"3 غرف", area:119, total:5493600, offer:700000,  free:false, year:"2023"},
+ {type:"شقة",   area:98,  total:3900000, offer:1200000, free:true,  year:"2025"},
+ {type:"غرفتين",area:84,  total:3350000, offer:950000,  free:true,  year:"2025"},
+ {type:"دوبلكس",area:175, total:7200000, offer:2400000, free:false, year:"2022"},
+ {type:"3 غرف", area:132, total:5100000, offer:1500000, free:true,  year:"2024"}
+];
+const fmt=n=>n.toLocaleString('en-US');
+const plan=`<svg viewBox="0 0 120 80" fill="none" stroke="#2c3a3f" stroke-width="1.4"><rect x="4" y="4" width="112" height="72"/><path d="M4 34h46M50 4v46M50 50h66M82 50v26M82 26h34M50 26h32"/><path d="M22 34v8M50 14h-0M96 50v-6" stroke-width="2.2"/><circle cx="26" cy="58" r="6" stroke-width="1"/><rect x="60" y="56" width="14" height="14" stroke-width="1"/><rect x="92" y="10" width="18" height="12" stroke-width="1"/></svg>`;
+const ring=document.getElementById('ring'),stage=document.getElementById('stage'),N=units.length;
+let active=2,mx=0;
+const cards=units.map((u,i)=>{
+  const c=document.createElement('div');c.className='card';c.tabIndex=0;c.setAttribute('role','button');
+  c.innerHTML=`<div class="plan">${plan}<span class="badge">${u.type}</span></div>
+  <h3>🛏️ ${u.type}</h3>
+  <div class="stats">
+    <div class="stat"><small>المساحة</small><b>${u.area} م²</b></div>
+    <div class="stat offer"><small>الأوفر</small><b>${fmt(u.offer)}</b></div>
+    <div class="stat total"><small>التوتل</small><b>${fmt(u.total)}</b></div>
+    <div class="stat ${u.free?'free':'taken'}"><small>الحجز</small><b>${u.free?'متاح':'غير متاح'}</b></div>
+  </div>
+  <span class="wa">💬 واتساب المالك</span><i class="sheen"></i>`;
+  c.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')active=i});
+  c.addEventListener('click',()=>{active=i});
+  c.addEventListener('keydown',e=>{if(e.key==='Enter')active=i});
+  ring.appendChild(c);return {el:c,x:0,r:0,z:0,s:1,o:1,b:0};
+});
+stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();mx=((e.clientX-r.left)/r.width-.5)*2});
+stage.addEventListener('pointerleave',()=>mx=0);
+const go=d=>{active=(active+d+N)%N};
+document.getElementById('next').onclick=()=>go(1);
+document.getElementById('prev').onclick=()=>go(-1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(-1);if(e.key==='ArrowLeft')go(1)});
+let sx=null;stage.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+stage.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)go(dx>0?1:-1);sx=null});
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lerp=(a,b,k)=>a+(b-a)*k;let tilt=0,last=-1;
+function frame(){
+  const w=stage.clientWidth,gap=Math.min(w/4.6,210);
+  tilt=lerp(tilt,mx,.06);
+  cards.forEach((c,i)=>{
+    let off=i-active;if(off>N/2)off-=N;if(off<-N/2)off+=N;
+    const a=Math.abs(off),sg=Math.sign(off)||1;
+    const tx=a===0?0:off*gap*.8+sg*gap*.5;
+    const ry=a===0?tilt*-8:-sg*(32+Math.min(a,3)*4)+tilt*-6;
+    const tz=a===0?140:-a*90;
+    const op=a===0?1:Math.max(.15,.6-a*.16);
+    const bl=a===0?0:Math.min(a*.8,2.4);
+    const k=reduce?1:.12;
+    c.x=lerp(c.x,tx,k);c.r=lerp(c.r,ry,k);c.z=lerp(c.z,tz,k);c.s=lerp(c.s,a===0?1.06:1,k);c.o=lerp(c.o,op,k);c.b=lerp(c.b,bl,k);
+    const e=c.el;
+    e.style.transform=`translate3d(${c.x}px,0,${c.z}px) rotateY(${c.r}deg) scale(${c.s})`;
+    e.style.opacity=c.o;e.style.filter=`blur(${c.b}px) brightness(${a===0?1:.65})`;
+    e.style.zIndex=100-Math.round(a*10);
+    e.classList.toggle('on',a===0);
+  });
+  if(last!==active){last=active;const u=units[active];
+    document.getElementById('t').textContent=u.type+' · '+u.area+' م²';
+    document.getElementById('d').textContent='التوتل '+fmt(u.total)+' · الأوفر '+fmt(u.offer)+' · سنة الحجز '+u.year;
+    document.getElementById('count').textContent=(active+1)+' / '+N;}
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
