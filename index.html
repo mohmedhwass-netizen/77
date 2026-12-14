@@ -2185,7 +2185,13 @@ async function apiCall(path, { method = 'GET', body = null, write = false, heade
 function adoptServerUnits(list){
   units = Array.isArray(list) ? list : [];
   try{
-    localStorage.setItem('dwa_units', JSON.stringify(units.map(u => Object.assign({}, u))));
+    /* الكاش على الأجهزة اللي مش مفعّلة بيتحفظ من غير أرقام الملاك */
+    const cacheRows = units.map(u => {
+      const copy = Object.assign({}, u);
+      if(!ownerKey) copy.owner = '';
+      return copy;
+    });
+    localStorage.setItem('dwa_units', JSON.stringify(cacheRows));
   }catch(err){
     console.warn('تعذّر تحديث النسخة المحلية على المتصفح (البيانات معروضة من السيرفر)', err);
   }
@@ -2870,7 +2876,9 @@ function cardHtml(u, mode){
     const docs = Array.isArray(u.docs) ? u.docs : [];
     const idx = photoIndices[u.id] || 0;
     const currentPhoto = photos[idx] || '';
-    const cleanPhone = String(u.owner || '').replace(/\D/g, '');
+    /* رقم المالك وزر واتسابه بيظهروا بس للجهاز المفتوح بمفتاح المالك */
+    const canSeeOwner = !!ownerKey;
+    const cleanPhone = canSeeOwner ? String(u.owner || '').replace(/\D/g, '') : '';
     const detailRows = [
       ['النوع', u.type],
       ['الموقع', u.q],
@@ -2880,7 +2888,7 @@ function cardHtml(u, mode){
       ['الأوفر', Number(u.offer) ? `${fmt(u.offer)} جنيه` : ''],
       ['الحجز', bDate],
       ['الغرف', u.rooms ? `${u.rooms} غرف` : ''],
-      ['رقم المالك', u.owner],
+      ['رقم المالك', canSeeOwner ? u.owner : ''],
       ['الصور', Array.isArray(u.photos) && u.photos.length ? `${u.photos.length} صورة` : ''],
       ['المستندات', Array.isArray(u.docs) && u.docs.length ? u.docs.map(d => d.name).join('، ') : ''],
     ].filter(r => r[1] !== '' && r[1] !== null && r[1] !== undefined)
@@ -2942,9 +2950,11 @@ function cardHtml(u, mode){
    ` : ''}
 
    <div class="card-actions">
-     ${contactPhone
-       ? `<a class="wa-wide" target="_blank" rel="noopener" href="${waHref}" title="${waLabel}" aria-label="${waLabel}"><span class="wa-mark">${waGlyph()}</span> ${waLabel}</a>`
-       : `<button type="button" class="wa-wide is-off" data-no-owner="${u.id}" title="واتساب المالك — مفيش رقم متسجل" aria-label="واتساب المالك — مفيش رقم متسجل"><span class="wa-mark">${waGlyph()}</span> واتساب المالك</button>`}
+     ${canSeeOwner
+       ? (contactPhone
+          ? `<a class="wa-wide" target="_blank" rel="noopener" href="${waHref}" title="${waLabel}" aria-label="${waLabel}"><span class="wa-mark">${waGlyph()}</span> ${waLabel}</a>`
+          : `<button type="button" class="wa-wide is-off" data-no-owner="${u.id}" title="واتساب المالك — مفيش رقم متسجل" aria-label="واتساب المالك — مفيش رقم متسجل"><span class="wa-mark">${waGlyph()}</span> واتساب المالك</button>`)
+       : ''}
      <div class="ad-pair">
        <button type="button" class="ad-cell" data-copy-ad="long" data-id="${u.id}" title="نسخ إعلان كبير" aria-label="إعلان طويل">📢 إعلان طويل</button>
        <button type="button" class="ad-cell" data-copy-ad="short" data-id="${u.id}" title="نسخ الإعلان" aria-label="إعلان صغير">📋 إعلان صغير</button>
@@ -3061,7 +3071,7 @@ function renderSpecSection(list){
       btn.classList.toggle('is-active', String(btn.dataset.specUnit) === String(u.id));
     });
 
-    const cleanPhone = String(u.owner || '').replace(/\D/g, '');
+    const cleanPhone = ownerKey ? String(u.owner || '').replace(/\D/g, '') : '';
     const waText = encodeURIComponent(`أهلاً، مهتم بتفاصيل ${u.type}${u.area ? ` ${u.area} م²` : ''} في مدينة نور`);
     const waHref = cleanPhone
       ? `${waLink(cleanPhone)}?text=${waText}`
@@ -3102,9 +3112,9 @@ function renderSpecSection(list){
         </div>
       </div>
 
-      <a class="spec-wa-btn" target="_blank" rel="noopener" href="${waHref}" aria-label="تواصل مباشر عبر واتساب — طلب التفاصيل" title="تواصل مباشر عبر واتساب — طلب التفاصيل">
+      ${ownerKey ? `<a class="spec-wa-btn" target="_blank" rel="noopener" href="${waHref}" aria-label="تواصل مباشر عبر واتساب — طلب التفاصيل" title="تواصل مباشر عبر واتساب — طلب التفاصيل">
         <span style="font-size:22px;line-height:1;display:flex">${waGlyph()}</span>
-      </a>
+      </a>` : ''}
     `;
   }
 
