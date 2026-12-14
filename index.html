@@ -2493,8 +2493,8 @@ function cardHtml(u, mode){
       ['المستندات', Array.isArray(u.docs) && u.docs.length ? u.docs.map(d => d.name).join('، ') : ''],
     ].filter(r => r[1] !== '' && r[1] !== null && r[1] !== undefined)
      .map(r => `<div class="drow"><b>${esc(r[0])}</b><span>${esc(String(r[1]))}</span></div>`).join('');
-    const contactPhone = mode === 'carousel' ? AD_CONTACT_NUMBER : cleanPhone;
-    const waLabel = mode === 'carousel' ? 'واتساب' : 'واتساب المالك';
+    const contactPhone = cleanPhone;
+    const waLabel = 'واتساب المالك';
     const waHref = contactPhone ? `https://wa.me/${contactPhone.startsWith('2') ? contactPhone : '2' + contactPhone}` : 'https://wa.me/';
 
     return `
