@@ -4140,6 +4140,18 @@ async function seedPhonesToServer(numbers){
   return false;
 }
 async function initPhones(){
+  /* تصفير علامات «تم» القديمة اللي محفوظة على الأجهزة — مرة واحدة لكل جهاز.
+     السيرفر هو اللي بيحدد «تم» من دلوقتي، وأي علامة قديمة على الجهاز تتشال. */
+  try{
+    if(!localStorage.getItem('noor_done_reset_v1')){
+      const rows = JSON.parse(localStorage.getItem(FILTER_STORE) || 'null');
+      if(Array.isArray(rows)){
+        localStorage.setItem(FILTER_STORE, JSON.stringify(rows.map(r => Object.assign({}, r, { done: false }))));
+      }
+      localStorage.setItem('noor_done_reset_v1', '1');
+      filterNumbers = null;
+    }
+  }catch(_){}
   /* بناخد نسخة من الأرقام اللي على الجهاز قبل أي حاجة، عشان ما نضيّعهاش
      لو السيرفر رجع فاضي (أول مرة) */
   const localNumbers = loadFilterNumbers().map(n => n.phone).filter(Boolean);
