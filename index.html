@@ -2220,6 +2220,27 @@ let favs = JSON.parse(localStorage.getItem('dwa_favs') || '[]');
 
 /* ---- server storage (D1 through the hafz-chat worker) ---- */
 const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
+/* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
+const BUILD_ID = 'b1797287638';
+(function autoUpdate(){
+  try{
+    if(!/^https?:/.test(location.protocol)) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if(!d || !d.build || d.build === BUILD_ID) return;
+        const key = 'noor_build_seen';
+        let seen = '';
+        try{ seen = sessionStorage.getItem(key) || ''; }catch(_){ seen = ''; }
+        if(seen === d.build) return;
+        try{ sessionStorage.setItem(key, d.build); }catch(_){}
+        const u = new URL(location.href);
+        u.searchParams.set('v', d.build);
+        location.replace(u.toString());
+      })
+      .catch(() => {});
+  }catch(_){}
+})();
 const OWNER_KEY_STORE = 'dwa_owner_key';
 const MIGRATED_STORE = 'dwa_migrated';
 let ownerKey = '';
