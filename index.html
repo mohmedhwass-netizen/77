@@ -4585,26 +4585,59 @@ function setFilterMode(on){
   const btn = $('fvRecoverBtn');
   if(!btn) return;
   const out = $('fvRecoverOut'), listEl = $('fvRecoverList'), note = $('fvRecoverNote');
-  function localDone(){
-    let rows = [];
-    try{ rows = JSON.parse(localStorage.getItem(FILTER_STORE) || '[]'); }catch(_){ rows = []; }
-    if(!Array.isArray(rows)) return [];
-    return rows.filter(r => r && r.done).map(r => String(r.phone || '').replace(/\D/g, '')).filter(Boolean);
+
+  /* بيدور في كل مفاتيح التخزين على الجهاز (محلي وجلسة) عن أي رقم عليه done */
+  function scanDone(){
+    const sources = [];
+    const walk = (v, nums) => {
+      if(!v || typeof v !== 'object') return;
+      if(Array.isArray(v)){ v.forEach(x => walk(x, nums)); return; }
+      const phone = v.phone || v.number || v.num;
+      const done = v.done;
+      if(phone && (done === true || done === 1 || done === 'true')) nums.push(String(phone).replace(/\D/g, ''));
+      Object.keys(v).forEach(k => { if(v[k] && typeof v[k] === 'object') walk(v[k], nums); });
+    };
+    const scan = (store, label) => {
+      if(!store) return;
+      for(let i = 0; i < store.length; i++){
+        const k = store.key(i);
+        if(!k) continue;
+        let raw = null;
+        try{ raw = store.getItem(k); }catch(_){ continue; }
+        if(!raw || raw.indexOf('done') === -1) continue;
+        let data = null;
+        try{ data = JSON.parse(raw); }catch(_){ continue; }
+        const nums = [];
+        walk(data, nums);
+        if(nums.length) sources.push({ key: k, store: label, numbers: Array.from(new Set(nums)) });
+      }
+    };
+    scan(localStorage, 'local');
+    try{ scan(sessionStorage, 'session'); }catch(_){}
+    return sources;
   }
+
   btn.onclick = () => {
-    const nums = localDone();
+    const sources = scanDone();
+    const all = Array.from(new Set([].concat.apply([], sources.map(s => s.numbers))));
     if(out) out.hidden = false;
-    if(listEl) listEl.textContent = nums.length ? nums.join('\n') : 'مفيش أرقام معمول عليها تم محفوظة على الجهاز.';
-    if(note) note.textContent = nums.length
-      ? ('الجهاز فيه ' + nums.length + ' رقم معمول عليهم تم. انسخهم الأول، وبعدها امسح.')
+    if(listEl){
+      listEl.textContent = all.length
+        ? sources.map(s => '[' + s.store + ': ' + s.key + ']\n' + s.numbers.join('\n')).join('\n\n')
+        : 'مفيش أرقام معمول عليها تم محفوظة على الجهاز.';
+    }
+    if(note) note.textContent = all.length
+      ? ('لقيت ' + all.length + ' رقم معمول عليهم تم على الجهاز. انسخهم الأول، وبعدها امسح.')
       : 'مفيش علامات محفوظة على الجهاز دلوقتي.';
   };
+
   if($('fvRecoverCopy')) $('fvRecoverCopy').onclick = async () => {
     const t = (listEl && listEl.textContent) || '';
     const ok = await copyTextSafe(t);
     if(ok) showNotice('تم النسخ ✓');
     else openDialog({ title: 'الأرقام', message: t, withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
   };
+
   if($('fvRecoverClear')) $('fvRecoverClear').onclick = async () => {
     const yes = await openDialog({ title: 'مسح العلامات', message: 'هتمسح علامات تم من على الجهاز بس. متأكد إنك نسخت الأرقام؟', withInput: false, okText: 'امسح', cancelText: 'رجوع' });
     if(!yes) return;
