@@ -2142,7 +2142,7 @@ function loadInitialUnits(){
   }
 }
 
-let units = loadInitialUnits();
+let units = [];   /* بتتحمّل في bootUnits بعد ما نعرف الجهاز معاه كود ولا لأ */
 let favs = JSON.parse(localStorage.getItem('dwa_favs') || '[]');
 
 /* ---- server storage (D1 through the hafz-chat worker) ---- */
