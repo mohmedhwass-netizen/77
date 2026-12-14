@@ -1514,6 +1514,14 @@ body.filter-mode .cmp-bar{display:none!important}
   font-family:inherit;font-size:14px;font-weight:900;
 }
 .wa-sheet-btn.on{background:#25d366;color:#04240f;border-color:#25d366}
+.hero-code-btn{
+  position:absolute;bottom:10px;left:10px;z-index:7;
+  width:30px;height:30px;padding:0;display:grid;place-items:center;
+  border-radius:9px;border:1px solid rgba(255,255,255,0.10);
+  background:rgba(255,255,255,0.045);color:rgba(255,255,255,0.34);
+  cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent;
+}
+.hero-code-btn:active{color:rgba(255,255,255,0.72);background:rgba(255,255,255,0.09)}
 @media(max-width:640px){
   .filter-view{padding:13px 13px;border-radius:16px}
   .fv-add{grid-template-columns:1fr 1fr}
@@ -1797,6 +1805,10 @@ body.filter-mode .cmp-bar{display:none!important}
       </svg>
     <div class="hero3d-fade"></div>
   </div>
+
+  <button type="button" class="hero-code-btn" id="heroCodeBtn" aria-label="كود المالك" title="كود المالك">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10.5" width="16" height="10.5" rx="2.2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>
+  </button>
 </section>
 
   <section class="filters-wrap">
@@ -4170,6 +4182,19 @@ if($('waSheet')){
   titleEl.addEventListener('touchend', cancel);
   titleEl.addEventListener('touchcancel', cancel);
   titleEl.addEventListener('contextmenu', e => e.preventDefault());
+})();
+
+/* أيقونة صغيرة في الركن بتفتح نفس خانة الكود */
+(function(){
+  const codeBtn = $('heroCodeBtn');
+  if(!codeBtn) return;
+  codeBtn.onclick = () => {
+    if(ownerKey){
+      openDialog({ title: 'تفعيل الجهاز', message: 'الجهاز ده مفعّل بالفعل.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+      return;
+    }
+    openOwnerCodeDialog();
+  };
 })();
 function renderFilterList(){
   const list = $('fvList'), counter = $('fvCount');
