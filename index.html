@@ -765,6 +765,42 @@ body.is-readonly [data-del]{display:none!important}
   transition:transform .35s ease;
 }
 .card:hover .visual img.unit-photo{transform:scale(1.04)}
+.visual img.unit-photo{cursor:zoom-in}
+.photo-open-btn{
+  position:absolute;z-index:5;bottom:8px;left:8px;
+  border:1px solid rgba(186,230,253,0.5);background:rgba(6,13,22,0.82);color:#e0f2fe;
+  border-radius:9px;padding:4px 9px;font-family:inherit;font-size:10.5px;font-weight:800;
+  display:inline-flex;align-items:center;gap:4px;cursor:zoom-in;
+}
+.photo-open-btn:hover{background:#38bdf8;color:#04101f}
+
+/* ===== عارض الصور: فتح الصورة بحجمها الكامل وحفظها ===== */
+.photo-viewer{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,8,15,0.96);flex-direction:column}
+.photo-viewer.show{display:flex}
+body.viewer-open{overflow:hidden}
+.pv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;flex:0 0 auto}
+.pv-btn{
+  border:1px solid rgba(148,163,184,0.35);background:rgba(15,32,36,0.85);color:#e2f5ff;
+  border-radius:10px;padding:8px 12px;font-family:inherit;font-size:12.5px;font-weight:800;
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer;
+}
+.pv-btn:hover{background:#38bdf8;color:#04101f}
+.pv-btn.dl{background:#059669;border-color:#34d399;color:#fff}
+.pv-btn.dl:hover{background:#10b981;color:#04101f}
+.pv-count{color:#bae6fd;font-size:12px;font-weight:800}
+.pv-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px 6px;overflow:hidden}
+.pv-stage img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:8px;background:#08131f;-webkit-touch-callout:default}
+.pv-nav{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:38px;height:38px;border-radius:50%;
+  border:1px solid rgba(186,230,253,0.5);background:rgba(6,13,22,0.8);color:#e0f2fe;
+  font-size:16px;font-weight:900;display:grid;place-items:center;cursor:pointer;z-index:3;
+}
+.pv-nav:hover{background:#38bdf8;color:#04101f}
+.pv-nav.prev{right:10px}
+.pv-nav.next{left:10px}
+.pv-hint{flex:0 0 auto;text-align:center;color:#94a3b8;font-size:11px;font-weight:700;padding:6px 12px 14px}
+.pv-err{color:#fca5a5;font-size:12.5px;font-weight:800;text-align:center;padding:14px 10px}
 .carousel-btn{
   position:absolute;z-index:4;top:50%;transform:translateY(-50%);
   width:26px;height:26px;border-radius:50%;
@@ -1604,6 +1640,20 @@ body.is-readonly [data-del]{display:none!important}
   </div>
 </div>
 
+<div class="photo-viewer" id="photoViewer" role="dialog" aria-modal="true" aria-label="عارض الصور" aria-hidden="true">
+  <div class="pv-bar">
+    <button type="button" class="pv-btn" id="pvClose" aria-label="إغلاق العارض">✕ إغلاق</button>
+    <span class="pv-count" id="pvCount"></span>
+    <button type="button" class="pv-btn dl" id="pvDownload">⬇ تحميل الصورة</button>
+  </div>
+  <div class="pv-stage" id="pvStage">
+    <img id="pvImg" src="" alt="صورة الوحدة">
+    <button type="button" class="pv-nav prev" id="pvPrev" aria-label="الصورة السابقة">❮</button>
+    <button type="button" class="pv-nav next" id="pvNext" aria-label="الصورة التالية">❯</button>
+  </div>
+  <div class="pv-hint" id="pvHint">اضغط مطولاً على الصورة لحفظها في صور الموبايل، أو استخدم زر التحميل.</div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 
@@ -2426,7 +2476,8 @@ function render(){
     <span class="type-tag">${esc(u.type)}</span>
     <button type="button" class="fav" data-fav="${u.id}" title="المفضلة">${favs.includes(u.id) ? '★' : '☆'}</button>
     ${photos.length ? `
-      <img class="unit-photo" src="${currentPhoto}" alt="${esc(u.type)}" onerror="this.src='https://placehold.co/600x360/0e2629/99f6e4?text=Noor+City'">
+      <img class="unit-photo" src="${currentPhoto}" alt="${esc(u.type)}" data-photo="${u.id}" data-photo-index="${idx}" onerror="this.src='https://placehold.co/600x360/0e2629/99f6e4?text=Noor+City'">
+      <button type="button" class="photo-open-btn" data-photo="${u.id}" data-photo-index="${idx}" aria-label="تكبير الصورة">🔍 تكبير</button>
       ${photos.length > 1 ? `
         <span class="photo-counter">${idx + 1} / ${photos.length}</span>
         <button type="button" class="carousel-btn prev" data-slide="${u.id}" data-dir="-1" aria-label="الصورة السابقة">❮</button>
@@ -2605,7 +2656,130 @@ async function copyTextSafe(text){
   return ok;
 }
 
+/* ===== عارض الصور: فتح الصورة بحجمها الكامل، التنقل بينها، وحفظها ===== */
+let viewer = { id: '', index: 0 };
+
+function unitPhotos(id){
+  const u = units.find(x => String(x.id) === String(id));
+  return u && Array.isArray(u.photos) ? u.photos.filter(Boolean) : [];
+}
+
+function renderPhotoViewer(){
+  const photos = unitPhotos(viewer.id);
+  if(!photos.length){ closePhotoViewer(); return; }
+  const n = photos.length;
+  viewer.index = ((viewer.index % n) + n) % n;
+  const img = $('pvImg');
+  img.style.display = '';
+  img.alt = 'صورة الوحدة';
+  img.src = photos[viewer.index];
+  $('pvCount').textContent = `${viewer.index + 1} / ${n}`;
+  $('pvPrev').style.display = n > 1 ? '' : 'none';
+  $('pvNext').style.display = n > 1 ? '' : 'none';
+  const err = $('pvErr');
+  if(err) err.remove();
+}
+
+function openPhotoViewer(id, startIndex){
+  const photos = unitPhotos(id);
+  if(!photos.length) return;
+  viewer = { id: String(id), index: Math.max(0, Math.min(Number(startIndex) || 0, photos.length - 1)) };
+  const v = $('photoViewer');
+  v.classList.add('show');
+  v.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('viewer-open');
+  renderPhotoViewer();
+}
+
+function closePhotoViewer(){
+  const v = $('photoViewer');
+  if(!v || !v.classList.contains('show')) return;
+  v.classList.remove('show');
+  v.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('viewer-open');
+  $('pvImg').removeAttribute('src');
+  if(viewer.id){
+    photoIndices[viewer.id] = viewer.index;
+    viewer = { id: '', index: 0 };
+    render();
+  }
+}
+
+function stepPhotoViewer(dir){
+  const photos = unitPhotos(viewer.id);
+  if(photos.length < 2) return;
+  viewer.index = (viewer.index + dir + photos.length) % photos.length;
+  renderPhotoViewer();
+}
+
+async function saveViewerPhoto(){
+  const photos = unitPhotos(viewer.id);
+  const url = photos[viewer.index];
+  if(!url) return;
+  const btn = $('pvDownload');
+  const label = btn.textContent;
+  const name = `noor-unit-${viewer.id}-${viewer.index + 1}.jpg`;
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري التحميل';
+  try{
+    const res = await fetch(url, { cache: 'force-cache' });
+    if(!res.ok) throw new Error('status ' + res.status);
+    const blob = await res.blob();
+    if(!blob.size || !String(blob.type || '').startsWith('image/')) throw new Error('not an image');
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+    btn.textContent = '✓ اتحفظت';
+  }catch(_){
+    btn.textContent = label;
+    window.open(url, '_blank', 'noopener');
+  }
+  btn.disabled = false;
+  setTimeout(() => { if(btn.textContent === '✓ اتحفظت') btn.textContent = label; }, 2200);
+}
+
+$('pvClose').onclick = closePhotoViewer;
+$('pvDownload').onclick = saveViewerPhoto;
+$('pvPrev').onclick = () => stepPhotoViewer(-1);
+$('pvNext').onclick = () => stepPhotoViewer(1);
+$('photoViewer').addEventListener('click', e => {
+  if(e.target === $('photoViewer') || e.target === $('pvStage')) closePhotoViewer();
+});
+$('pvImg').addEventListener('error', () => {
+  if(!$('photoViewer').classList.contains('show')) return;
+  if($('pvErr')) return;
+  const p = document.createElement('div');
+  p.className = 'pv-err';
+  p.id = 'pvErr';
+  p.textContent = 'الصورة مش راضية تفتح. جرّب صورة تانية أو افتحها من جديد.';
+  $('pvStage').appendChild(p);
+});
+document.addEventListener('keydown', e => {
+  if(!$('photoViewer').classList.contains('show')) return;
+  if(e.key === 'Escape') closePhotoViewer();
+  else if(e.key === 'ArrowRight') stepPhotoViewer(-1);
+  else if(e.key === 'ArrowLeft') stepPhotoViewer(1);
+});
+let pvTouchX = null;
+$('pvStage').addEventListener('touchstart', e => { pvTouchX = e.touches[0] ? e.touches[0].clientX : null; }, { passive: true });
+$('pvStage').addEventListener('touchend', e => {
+  if(pvTouchX === null || !e.changedTouches[0]) return;
+  const dx = e.changedTouches[0].clientX - pvTouchX;
+  pvTouchX = null;
+  if(Math.abs(dx) > 40) stepPhotoViewer(dx > 0 ? -1 : 1);
+}, { passive: true });
+
 $('cards').onclick = async e => {
+  const ph = e.target.closest('[data-photo]');
+  if(ph){
+    openPhotoViewer(ph.dataset.photo, Number(ph.dataset.photoIndex) || 0);
+    return;
+  }
   const sl = e.target.closest('[data-slide]');
   if(sl){
     const id = sl.dataset.slide, dir = Number(sl.dataset.dir);
