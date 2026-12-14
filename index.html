@@ -1522,6 +1522,25 @@ body.filter-mode .cmp-bar{display:none!important}
   cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent;
 }
 .hero-code-btn:active{color:rgba(255,255,255,0.72);background:rgba(255,255,255,0.09)}
+.viewer-lock{
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  margin:14px 0;padding:26px 16px;border-radius:16px;text-align:center;
+  background:var(--card-bg);border:1px dashed rgba(148,163,184,0.28);
+}
+.viewer-lock[hidden]{display:none}
+.vl-icon{font-size:22px;line-height:1;opacity:.8}
+.vl-title{margin:0;font-size:13.5px;font-weight:900;color:var(--white)}
+.vl-btn{
+  padding:10px 18px;border-radius:11px;border:0;cursor:pointer;
+  background:var(--btn-grad);color:var(--btn-text);
+  font-family:inherit;font-size:12.5px;font-weight:900;
+}
+body.is-locked .filters-wrap,
+body.is-locked #quickAddBanner,
+body.is-locked .statsline,
+body.is-locked #specSection,
+body.is-locked #cards,
+body.is-locked .cmp-bar{display:none!important}
 @media(max-width:640px){
   .filter-view{padding:13px 13px;border-radius:16px}
   .fv-add{grid-template-columns:1fr 1fr}
@@ -1886,6 +1905,12 @@ body.filter-mode .cmp-bar{display:none!important}
 </section>
 
     <section class="units-grid" id="cards"></section>
+
+    <section class="viewer-lock" id="viewerLock" hidden>
+      <span class="vl-icon" aria-hidden="true">🔒</span>
+      <p class="vl-title" id="vlTitle">الوحدات محتاجة كود مشاهدة</p>
+      <button type="button" class="vl-btn" id="viewerCodeBtn">أدخل كود المشاهدة</button>
+    </section>
   </main>
 
   <footer class="footer"><span>✦</span> حفظ · NOOR CITY · نور سيتي <span>✦</span></footer>
@@ -2103,55 +2128,17 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 heroParallax();
 
-const DEFAULT_UNITS = [
-  {
-    id: 'sample-1',
-    type: 'شقة',
-    area: 125,
-    paid: 950000,
-    offer: 380000,
-    total: 2450000,
-    rooms: '3',
-    owner: '01090319296',
-    bYear: '23',
-    bMonth: '8',
-    photos: [
-      'https://placehold.co/600x360/0e2629/99f6e4?text=Noor+City+Apt+125m',
-      'https://placehold.co/600x360/102527/ccfbf1?text=Living+%26+Balcony'
-    ],
-    docs: [],
-    description: 'شقة 125 متر 3 غرف في مدينة نور، واجهة مميزة وإطلالة مفتوحة.'
-  },
-  {
-    id: 'sample-2',
-    type: 'استوديو',
-    area: 68,
-    paid: 520000,
-    offer: 190000,
-    total: 1320000,
-    rooms: '2',
-    owner: '01090319296',
-    bYear: '24',
-    bMonth: '5',
-    photos: [
-      'https://placehold.co/600x360/0f1d2e/7dd3fc?text=Noor+Studio+68m'
-    ],
-    docs: [],
-    description: 'وحدة عملية قريبة من الخدمات والمحاور الرئيسية بمدينة نور.'
-  }
-];
-
 function loadInitialUnits(){
+  /* الكاش بيتقرأ بس على جهاز معاه كود — وغير كده بيتشال */
+  if(!canSeeUnits()){
+    try{ localStorage.removeItem('dwa_units'); }catch(_){}
+    return [];
+  }
   try{
-    const raw = localStorage.getItem('dwa_units');
-    if(raw === null){
-      localStorage.setItem('dwa_units', JSON.stringify(DEFAULT_UNITS));
-      return [...DEFAULT_UNITS];
-    }
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...DEFAULT_UNITS];
+    const parsed = JSON.parse(localStorage.getItem('dwa_units') || 'null');
+    return Array.isArray(parsed) ? parsed : [];
   }catch(_){
-    return [...DEFAULT_UNITS];
+    return [];
   }
 }
 
@@ -2164,6 +2151,48 @@ const OWNER_KEY_STORE = 'dwa_owner_key';
 const MIGRATED_STORE = 'dwa_migrated';
 let ownerKey = '';
 try{ ownerKey = localStorage.getItem(OWNER_KEY_STORE) || ''; }catch(_){ ownerKey = ''; }
+
+/* ===== كود المشاهدة: من غير كود (أو مفتاح مالك) مفيش وحدات خالص ===== */
+const VIEWER_CODE_STORE = 'noor_viewer_code';
+const VIEWER_HEADER = 'X-Viewer-Code';   /* اسم الهيدر بيتأكد مع الباك اند */
+let viewerCode = '';
+try{ viewerCode = localStorage.getItem(VIEWER_CODE_STORE) || ''; }catch(_){ viewerCode = ''; }
+function canSeeUnits(){ return !!ownerKey || !!viewerCode; }
+function unitsHeaders(extra){
+  const h = Object.assign({}, extra || {});
+  if(ownerKey) h['X-Owner-Key'] = ownerKey;
+  if(viewerCode) h[VIEWER_HEADER] = viewerCode;
+  return h;
+}
+function clearUnitsCache(){
+  try{
+    for(let i = localStorage.length - 1; i >= 0; i--){
+      const k = localStorage.key(i);
+      if(k && /unit/i.test(k)) localStorage.removeItem(k);
+    }
+  }catch(_){}
+}
+let accessState = 'locked';
+function applyAccessGate(state){
+  if(state) accessState = state;
+  const locked = !canSeeUnits();
+  document.body.classList.toggle('is-locked', locked);
+  const box = $('viewerLock');
+  if(!box) return;
+  box.hidden = !locked;
+  if(!locked) return;
+  const title = $('vlTitle'), btn = $('viewerCodeBtn');
+  if(accessState === 'badcode'){
+    if(title) title.textContent = 'الكود مش صحيح أو انتهت صلاحيته';
+    if(btn){ btn.hidden = false; btn.textContent = 'جرّب كود تاني'; }
+  }else if(accessState === 'ratelimited'){
+    if(title) title.textContent = 'محاولات كتير — جرّب تاني بعد شوية';
+    if(btn) btn.hidden = true;
+  }else{
+    if(title) title.textContent = 'الوحدات محتاجة كود مشاهدة';
+    if(btn){ btn.hidden = false; btn.textContent = 'أدخل كود المشاهدة'; }
+  }
+}
 let serverEtag = '';
 let readOnly = !ownerKey;
 let unitsPollTimer = null;
@@ -2203,7 +2232,8 @@ function adoptServerUnits(list){
       if(!ownerKey) copy.owner = '';
       return copy;
     });
-    localStorage.setItem('dwa_units', JSON.stringify(cacheRows));
+    if(canSeeUnits()) localStorage.setItem('dwa_units', JSON.stringify(cacheRows));
+    else localStorage.removeItem('dwa_units');
   }catch(err){
     console.warn('تعذّر تحديث النسخة المحلية على المتصفح (البيانات معروضة من السيرفر)', err);
   }
@@ -2211,10 +2241,28 @@ function adoptServerUnits(list){
 }
 
 async function loadUnitsFromServer(){
+  if(!canSeeUnits()){ clearUnitsCache(); applyAccessGate('locked'); return false; }
   try{
-    const headers = serverEtag ? { 'If-None-Match': serverEtag } : {};
+    const headers = unitsHeaders(serverEtag ? { 'If-None-Match': serverEtag } : {});
     const res = await fetch(API_BASE + '/api/units', { headers, cache: 'no-store' });
     if(res.status === 304){ return true; }
+    if(res.status === 401){
+      clearUnitsCache();
+      units = [];
+      render();
+      applyAccessGate('locked');
+      return false;
+    }
+    if(res.status === 403){
+      clearUnitsCache();
+      viewerCode = '';
+      try{ localStorage.removeItem(VIEWER_CODE_STORE); }catch(_){}
+      units = [];
+      render();
+      applyAccessGate('badcode');
+      return false;
+    }
+    if(res.status === 429){ applyAccessGate('ratelimited'); return false; }
     const etag = res.headers.get('ETag');
     if(etag) serverEtag = etag;
     if(!res.ok) return false;
@@ -2403,11 +2451,19 @@ async function bootUnits(){
   setReadOnlyUI();
   const claimed = await claimFromHash();
   if(!claimed && ownerKey) await checkOwnerStatus();
+  applyAccessGate('locked');
+  if(!canSeeUnits()){
+    units = [];
+    render();
+    startUnitsPolling();
+    return;
+  }
   const online = await loadUnitsFromServer();
   if(!online){
+    if(!canSeeUnits()){ units = []; render(); startUnitsPolling(); return; }
     units = loadInitialUnits();
     render();
-    showNotice('مش قادر أوصل للسيرفر دلوقتي، بيعرض نسخة محفوظة على الجهاز.');
+    if(units.length) showNotice('مش قادر أوصل للسيرفر دلوقتي، بيعرض نسخة محفوظة على الجهاز.');
   }
   if(ownerKey) await migrateLocalUnits();
   await initPhones();
@@ -2522,7 +2578,7 @@ function showNotice(msg){
 
 function persist(){
   try{
-    localStorage.setItem('dwa_units', JSON.stringify(units));
+    if(canSeeUnits()) localStorage.setItem('dwa_units', JSON.stringify(units));
     localStorage.setItem('dwa_favs', JSON.stringify(favs));
   }catch(_){
     showNotice('⚠️ مش قادر أحفظ نسخة محلية على المتصفح — البيانات محفوظة على السيرفر، لكن النسخة المؤقتة على الجهاز مش هتتحدّث.');
@@ -3484,8 +3540,13 @@ function render(){
   if(sort === 'totalAsc') list.sort((a,b) => Number(a.total) - Number(b.total));
   if(sort === 'areaDesc') list.sort((a,b) => Number(b.area) - Number(a.area));
 
+  applyAccessGate();
   syncViewToggle();
   renderSpecSection(list);
+  if(!canSeeUnits()){
+    if($('cards')) $('cards').innerHTML = '';
+    return;
+  }
   if(unitsView === 'grid') renderGrid(list); else renderCarousel(list);
 }
 
@@ -4163,6 +4224,9 @@ if($('waSheet')){
   });
   document.addEventListener('keydown', e => { if(e.key === 'Escape') waSheetClose(); });
 }
+if($('viewerCodeBtn')){
+  $('viewerCodeBtn').onclick = () => openViewerCodeDialog();
+}
 
 /* ضغط طويل (600ms) على عنوان NOOR CITY بيفتح خانة كود المالك — من غير أي زرار ظاهر */
 (function(){
@@ -4184,6 +4248,43 @@ if($('waSheet')){
   titleEl.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
+/* ===== كود المشاهدة ===== */
+async function checkViewerCode(rawCode){
+  const code = String(rawCode || '').trim();
+  if(!code) return { ok: false, message: 'اكتب كود المشاهدة.' };
+  try{
+    const h = {};
+    h[VIEWER_HEADER] = code;
+    const res = await fetch(API_BASE + '/api/units', { headers: h, cache: 'no-store' });
+    if(res.ok) return { ok: true };
+    if(res.status === 403) return { ok: false, message: 'الكود مش صحيح أو انتهت صلاحيته.' };
+    if(res.status === 429) return { ok: false, message: 'محاولات كتير — جرّب تاني بعد شوية.' };
+    if(res.status === 401) return { ok: false, message: 'الكود مش صحيح.' };
+    return { ok: false, message: 'مش قادر أتحقق من الكود دلوقتي.' };
+  }catch(_){
+    return { ok: false, message: 'مش قادر أوصل للسيرفر دلوقتي.' };
+  }
+}
+async function openViewerCodeDialog(errorText){
+  const val = await openDialog({
+    title: 'كود المشاهدة',
+    message: errorText || 'اكتب كود المشاهدة.',
+    withInput: true,
+    placeholder: 'كود المشاهدة',
+    okText: 'دخول',
+    cancelText: 'إلغاء'
+  });
+  if(val === null) return;
+  const out = await checkViewerCode(val);
+  if(out.ok){
+    viewerCode = String(val).trim();
+    try{ localStorage.setItem(VIEWER_CODE_STORE, viewerCode); }catch(_){}
+    location.reload();
+    return;
+  }
+  await openViewerCodeDialog(out.message);
+}
+
 /* أيقونة صغيرة في الركن بتفتح نفس خانة الكود */
 (function(){
   const codeBtn = $('heroCodeBtn');
@@ -4193,7 +4294,11 @@ if($('waSheet')){
       openDialog({ title: 'تفعيل الجهاز', message: 'الجهاز ده مفعّل بالفعل.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
       return;
     }
-    openOwnerCodeDialog();
+    if(viewerCode){
+      openDialog({ title: 'كود المشاهدة', message: 'الكود مفعّل على الجهاز ده بالفعل.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+      return;
+    }
+    openViewerCodeDialog();
   };
 })();
 function renderFilterList(){
