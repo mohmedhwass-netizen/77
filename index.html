@@ -680,6 +680,7 @@ body.is-readonly [data-del]{display:none!important}
 .car-nav:hover{background:var(--accent-soft);border-color:var(--accent)}
 .car-count{color:var(--text-sub);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .car-empty{text-align:center;color:var(--text-sub);font-weight:700;padding:40px 0}
+.hidden-badge{display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:800;color:#fbbf24;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.12);border-radius:999px;padding:2px 8px}
 @media(max-width:680px){
   .car-stage{height:520px;perspective:1100px}
   .car-ring .card{--cw:min(250px,80vw)}
@@ -2467,6 +2468,17 @@ $('mYearBoxes').onclick = e => {
   updateModalAdPreview();
 };
 
+/* الوحدات اللي بياناتها ناقصة مبتظهرش للزوار: لازم مساحة ومدفوع وأوفر وتوتال ورقم مالك.
+   سنة الحجز لوحدها مش سبب للإخفاء. الوحدات المخفية بتفضل محفوظة على السيرفر
+   وبتظهر لصاحب الموقع بس (بمفتاح المساهمة) بشارة "مخفي". */
+function unitIsComplete(u){
+  const has = v => {
+    const d = String(v === null || v === undefined ? '' : v).replace(/\D/g, '');
+    return d !== '' && Number(d) > 0;
+  };
+  return String(u.owner || '').trim() !== '' && has(u.area) && has(u.paid) && has(u.offer) && has(u.total);
+}
+
 let unitsView = 'carousel';
 try{ unitsView = localStorage.getItem('noor_view') === 'grid' ? 'grid' : 'carousel'; }catch(_){ unitsView = 'carousel'; }
 
@@ -2516,6 +2528,7 @@ function cardHtml(u, mode){
    <div class="card-head-row">
      <div class="card-rooms-title">🛏️ ${esc(u.rooms ? `${u.rooms} غرف` : u.type)}</div>
      ${u.q ? `<span class="badge-q">${esc(u.q)}</span>` : ''}
+     ${unitIsComplete(u) ? '' : '<span class="hidden-badge">مخفي عن الزوار</span>'}
    </div>
 
    <div class="unit-stats">
@@ -2705,7 +2718,8 @@ function renderCarousel(list){
 }
 
 function render(){
-  const list = units.filter(u =>
+  const ownerView = !!ownerKey;
+  const list = units.filter(u => ownerView || unitIsComplete(u)).filter(u =>
     (!$('fType').value || u.type === $('fType').value) &&
     (!digitsOnly($('fArea').value) || Number(u.area) >= numVal('fArea')) &&
     (!digitsOnly($('fTotal').value) || Number(u.total) <= numVal('fTotal')) &&
