@@ -1533,7 +1533,6 @@ body.viewer-open{overflow:hidden}
     </div>
 
     <div class="statsline">
-      <h2>🏠 <span id="listTitle">وحدات مدينة نور</span> <span class="cnt" id="count">(0 وحدة)</span></h2>
       <div class="sorting">
         <div class="view-toggle" role="group" aria-label="طريقة العرض">
           <button type="button" class="vt-btn" data-view="carousel" aria-pressed="true">🎠 كروسل</button>
@@ -2736,7 +2735,7 @@ function renderSpecSection(list){
     card.innerHTML = `
       <div class="spec-card-top">
         <span class="spec-badge">★ مميز</span>
-        <h3 class="spec-title">${u.q ? `${esc(u.type)} — منطقة ${esc(u.q)} (مدينة نور)` : `${esc(u.type)} (مدينة نور)`}</h3>
+        <h3 class="spec-title">${esc(u.type)}</h3>
       </div>
 
       <div class="spec-boxes">
@@ -3044,8 +3043,6 @@ function render(){
   if(sort === 'totalAsc') list.sort((a,b) => Number(a.total) - Number(b.total));
   if(sort === 'areaDesc') list.sort((a,b) => Number(b.area) - Number(a.area));
 
-  $('listTitle').textContent = onlyFav ? 'وحداتي المفضلة' : 'وحدات مدينة نور';
-  $('count').textContent = `(${list.length} وحدة)`;
   syncViewToggle();
   renderSpecSection(list);
   if(unitsView === 'grid') renderGrid(list); else renderCarousel(list);
