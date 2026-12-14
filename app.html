@@ -2250,7 +2250,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797287869';
+const BUILD_ID = 'b1797288005';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2550,7 +2550,7 @@ function startUnitsPolling(){
   unitsPollTimer = setInterval(() => {
     if(document.visibilityState !== 'visible') return;
     loadUnitsFromServer();
-    if(canSeeUnits()) initPhones();
+    initPhones();
   }, 45000);
 }
 
@@ -2562,6 +2562,7 @@ async function bootUnits(){
   if(!canSeeUnits()){
     units = [];
     render();
+    initPhones();
     startUnitsPolling();
     return;
   }
@@ -4637,14 +4638,18 @@ function renderFilterList(){
     list.innerHTML = '<div class="fv-empty">مفيش أرقام لسه. ضيف أول رقم من تحت.</div>';
     return;
   }
-  list.innerHTML = all.map(n => {
-    const isDone = !!n.done;
+  if(!left.length){
+    list.innerHTML = '<div class="fv-empty">خلصت كل الأرقام ✅</div>';
+    renderDoneRestore();
+    return;
+  }
+  /* اللي اتعمل عليه «تم» بيختفي من القايمة خالص */
+  list.innerHTML = left.map(n => {
+    const isDone = false;
     const linkable = filterPhoneOk(n.phone);
     const name = n.name ? `<b>${esc(n.name)}</b>` : '';
     let wa;
-    if(isDone){
-      wa = `<span class="fv-wa is-done" aria-disabled="true" title="الرقم ده خلص" aria-label="تم">${waGlyph()} تم</span>`;
-    }else if(linkable){
+    if(linkable){
       wa = `<a class="fv-wa" data-phone="${esc(n.phone)}" href="#" target="_blank" rel="noopener" aria-label="واتساب ${esc(n.phone)}" title="واتساب">${waGlyph()}</a>`;
     }else{
       wa = `<span class="fv-wa is-off" title="رقم غير مكتمل" aria-label="رقم غير مكتمل">${waGlyph()} غير مكتمل</span>`;
@@ -4680,7 +4685,7 @@ function setFilterMode(on){
   if(home) home.classList.toggle('active', !filterMode && !onlyFav);
   if(fav) fav.classList.toggle('active', !filterMode && onlyFav);
   if(ft) ft.classList.toggle('active', filterMode);
-  if(filterMode){ renderFilterList(); if(canSeeUnits()) initPhones(); }
+  if(filterMode){ renderFilterList(); initPhones(); }
 }
 if($('fvRestoreBtn')) $('fvRestoreBtn').onclick = () => { pushBackupDone(); };
 (function showBuild(){
