@@ -4065,21 +4065,20 @@ function saveFilterNumbers(){
 /* ===== تخزين الأرقام على السيرفر (نفس الوركر) =====
    السيرفر هو المصدر، والنسخة المحلية كاش بس. من غير مفتاح الجهاز
    الطلبات بترجع 401، والقائمة المحلية بتفضل ظاهرة زي ما هي. */
-function phonesHeaders(){
+function phonesHeaders(ownerOnly){
   const h = {};
-  if(ownerKey) h['X-Owner-Key'] = ownerKey;
-  else {
-    let admin = '';
-    try { admin = localStorage.getItem('noor_admin_key') || ''; }catch(_){ admin = ''; }
-    if(admin) h['X-Admin-Key'] = admin;
-  }
+  if(ownerKey){ h['X-Owner-Key'] = ownerKey; return h; }
+  if(!ownerOnly && viewerCode){ h[VIEWER_HEADER] = viewerCode; return h; }
+  let admin = '';
+  try { admin = localStorage.getItem('noor_admin_key') || ''; }catch(_){ admin = ''; }
+  if(admin) h['X-Admin-Key'] = admin;
   return h;
 }
-async function phonesCall(path, { method = 'GET', body = null } = {}){
+async function phonesCall(path, { method = 'GET', body = null, ownerOnly = false } = {}){
   try{
     const res = await fetch(API_BASE + path, {
       method,
-      headers: Object.assign({ 'Accept': 'application/json' }, body ? { 'Content-Type': 'application/json' } : {}, phonesHeaders()),
+      headers: Object.assign({ 'Accept': 'application/json' }, body ? { 'Content-Type': 'application/json' } : {}, phonesHeaders(ownerOnly)),
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store'
     });
@@ -4124,7 +4123,7 @@ async function loadPhonesFromServer(){
 async function seedPhonesToServer(numbers){
   const list = (Array.isArray(numbers) ? numbers : loadFilterNumbers().map(n => n.phone)).map(x => String(x || '').replace(/\D/g, '')).filter(Boolean);
   if(!list.length) return false;
-  const res = await phonesCall('/api/phones/seed', { method: 'POST', body: { numbers: list } });
+  const res = await phonesCall('/api/phones/seed', { method: 'POST', ownerOnly: true, body: { numbers: list } });
   if(res.ok && res.data && res.data.ok){
     try { localStorage.setItem(PHONES_SEEDED_STORE, String(res.data.version || '1')); }catch(_){}
     /* الأرقام اللي كان عاملها خلصت على الجهاز بتتحفظ على السيرفر كمان
@@ -4147,6 +4146,11 @@ async function initPhones(){
   const res = await phonesCall('/api/phones');
   const ok = !!(res.ok && res.data && res.data.ok);
   if(ok){
+    const ver = String(res.data.version != null ? res.data.version : '');
+    if(ver && ver === phonesServer.version && Array.isArray(filterNumbers)){
+      if(filterMode) renderFilterList();
+      return true;
+    }
     const serverCount = Number(res.data.count != null ? res.data.count : (res.data.phones || []).length);
     if(serverCount === 0 && localNumbers.length){
       if(await seedPhonesToServer(localNumbers)){
@@ -4177,8 +4181,15 @@ async function setPhoneDone(number, done){
     if(res.data.count != null) phonesServer.count = Number(res.data.count);
     if(res.data.done_count != null) phonesServer.doneCount = Number(res.data.done_count);
     if(res.data.version != null) phonesServer.version = String(res.data.version);
+    /* لو السيرفر رد بحالة مختلفة عن اللي أنا عرضتها، الصفحة تتبع السيرفر */
+    if(typeof res.data.done === 'boolean' && res.data.done !== !!done){
+      filterNumbers = loadFilterNumbers().map(r => r.phone === n ? Object.assign({}, r, { done: res.data.done }) : r);
+      saveFilterNumbers();
+      renderFilterList();
+    }
   }else{
     phonesServer.online = false;
+    initPhones();
   }
 }
 async function deletePhone(number){
@@ -4187,7 +4198,7 @@ async function deletePhone(number){
   filterNumbers = loadFilterNumbers().filter(r => r.phone !== n);
   saveFilterNumbers();
   renderFilterList();
-  const res = await phonesCall('/api/phones?number=' + encodeURIComponent(n), { method: 'DELETE' });
+  const res = await phonesCall('/api/phones?number=' + encodeURIComponent(n), { method: 'DELETE', ownerOnly: true });
   if(!(res.ok && res.data && res.data.ok)) phonesServer.online = false;
 }
 /* رسالة عشوائية، ومن غير ما تتكرر مرتين ورا بعض */
