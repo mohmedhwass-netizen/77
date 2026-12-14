@@ -1478,6 +1478,12 @@ body.filter-mode .cmp-bar{display:none!important}
 }
 .fv-done:hover{background:var(--accent);color:#04121a}
 .fv-wa.is-off{background:var(--input-bg);color:var(--muted);box-shadow:none;font-size:11px;padding:9px 10px}
+.fv-row.is-done{background:var(--input-bg);border-color:rgba(148,163,184,0.10)}
+.fv-row.is-done .fv-info b{color:var(--text-sub)}
+.fv-row.is-done .fv-info span{text-decoration:line-through;color:var(--muted)}
+.fv-wa.is-done{background:var(--input-bg);color:var(--muted);box-shadow:none;font-size:11px;padding:9px 10px;cursor:default;pointer-events:none}
+.fv-done.is-on{background:var(--accent);color:#04121a;border-color:var(--accent);cursor:default;opacity:.9}
+.fv-done.is-on:hover{background:var(--accent);color:#04121a}
 .fv-add{
   display:grid;grid-template-columns:1.1fr 1fr auto;gap:9px;align-items:end;
   margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,0.16);
@@ -4288,20 +4294,29 @@ function renderFilterList(){
   const all = loadFilterNumbers();
   const left = all.filter(n => !n.done);
   if(counter) counter.textContent = left.length + ' باقي من ' + all.length;
-  if(!left.length){
-    list.innerHTML = '<div class="fv-empty">' + (all.length ? 'خلصت كل الأرقام ✅' : 'مفيش أرقام لسه. ضيف أول رقم من تحت.') + '</div>';
+  if(!all.length){
+    list.innerHTML = '<div class="fv-empty">مفيش أرقام لسه. ضيف أول رقم من تحت.</div>';
     return;
   }
-  list.innerHTML = left.map(n => {
+  list.innerHTML = all.map(n => {
+    const isDone = !!n.done;
     const linkable = filterPhoneOk(n.phone);
     const name = n.name ? `<b>${esc(n.name)}</b>` : '';
-    const wa = linkable
-      ? `<a class="fv-wa" data-phone="${esc(n.phone)}" href="#" target="_blank" rel="noopener" aria-label="واتساب ${esc(n.phone)}" title="واتساب">${waGlyph()}</a>`
-      : `<span class="fv-wa is-off" title="رقم غير مكتمل" aria-label="رقم غير مكتمل">${waGlyph()} غير مكتمل</span>`;
-    return `<div class="fv-row">`
+    let wa;
+    if(isDone){
+      wa = `<span class="fv-wa is-done" aria-disabled="true" title="الرقم ده خلص" aria-label="تم">${waGlyph()} تم</span>`;
+    }else if(linkable){
+      wa = `<a class="fv-wa" data-phone="${esc(n.phone)}" href="#" target="_blank" rel="noopener" aria-label="واتساب ${esc(n.phone)}" title="واتساب">${waGlyph()}</a>`;
+    }else{
+      wa = `<span class="fv-wa is-off" title="رقم غير مكتمل" aria-label="رقم غير مكتمل">${waGlyph()} غير مكتمل</span>`;
+    }
+    const doneBtn = isDone
+      ? `<button type="button" class="fv-done is-on" aria-pressed="true" aria-label="تم" title="تم" disabled>✓</button>`
+      : `<button type="button" class="fv-done" data-fv-done="${esc(n.phone)}" title="خلصت منه" aria-label="خلصت منه">✓</button>`;
+    return `<div class="fv-row${isDone ? ' is-done' : ''}">`
       + `<div class="fv-info">${name}<span dir="ltr">${esc(n.phone)}</span></div>`
       + wa
-      + `<button type="button" class="fv-done" data-fv-done="${esc(n.phone)}" title="خلصت منه — شيله من القائمة" aria-label="خلصت منه">✓</button>`
+      + doneBtn
       + `</div>`;
   }).join('');
 
