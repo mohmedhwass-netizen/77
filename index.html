@@ -650,6 +650,42 @@ body.is-readonly [data-del]{display:none!important}
   align-items:stretch;
 }
 
+/* ===== مفتاح العرض: كروسل / كروت ===== */
+.view-toggle{display:inline-flex;border:1px solid var(--accent-border);border-radius:10px;overflow:hidden;background:var(--panel)}
+.vt-btn{border:0;background:transparent;color:var(--text-sub);font-family:inherit;font-size:12px;font-weight:800;padding:7px 12px;cursor:pointer}
+.vt-btn:hover{color:var(--white)}
+.vt-btn.active{background:var(--accent-soft);color:var(--white)}
+
+/* ===== عرض الكروسل ===== */
+.units-view-carousel{display:block}
+.car-stage{
+  position:relative;perspective:1500px;perspective-origin:50% 45%;
+  height:560px;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;margin:4px 0 0;
+}
+.car-stage::after{
+  content:"";position:absolute;left:12%;right:12%;bottom:8%;height:70px;
+  background:radial-gradient(ellipse at center,rgba(56,189,248,.16),transparent 70%);
+  pointer-events:none;
+}
+.car-ring{position:relative;width:0;height:0;transform-style:preserve-3d}
+.car-ring .card{
+  --cw:min(285px,78vw);
+  position:absolute;left:calc(var(--cw)/-2);top:0;width:var(--cw);
+  will-change:transform,opacity,filter;transform-style:preserve-3d;cursor:pointer;
+}
+.car-ring .card.is-active{border-color:rgba(56,189,248,.55);box-shadow:0 0 0 1px rgba(56,189,248,.2),0 30px 70px -20px rgba(56,189,248,.35)}
+.car-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px 0 14px}
+.car-nav{width:44px;height:44px;border-radius:50%;border:1px solid var(--accent-border);background:var(--panel);color:var(--white);font-size:17px;cursor:pointer;display:grid;place-items:center}
+.car-nav:hover{background:var(--accent-soft);border-color:var(--accent)}
+.car-count{color:var(--text-sub);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.car-empty{text-align:center;color:var(--text-sub);font-weight:700;padding:40px 0}
+@media(max-width:680px){
+  .car-stage{height:520px;perspective:1100px}
+  .car-ring .card{--cw:min(250px,80vw)}
+}
+@media (prefers-reduced-motion:reduce){ .car-ring .card{transition:none} }
+
 .add-3d-panel{
   position:relative;
   perspective:900px;
@@ -1500,6 +1536,10 @@ body.viewer-open{overflow:hidden}
     <div class="statsline">
       <h2>🏠 <span id="listTitle">وحدات مدينة نور</span> <span class="cnt" id="count">(0 وحدة)</span></h2>
       <div class="sorting">
+        <div class="view-toggle" role="group" aria-label="طريقة العرض">
+          <button type="button" class="vt-btn" data-view="carousel" aria-pressed="true">🎠 كروسل</button>
+          <button type="button" class="vt-btn" data-view="grid" aria-pressed="false">▦ كروت</button>
+        </div>
         <select id="sort" aria-label="ترتيب الوحدات">
           <option value="new">☰ الأحدث أولاً</option>
           <option value="offerAsc">الأوفر الأقل</option>
@@ -2427,26 +2467,11 @@ $('mYearBoxes').onclick = e => {
   updateModalAdPreview();
 };
 
-function render(){
-  const list = units.filter(u =>
-    (!$('fType').value || u.type === $('fType').value) &&
-    (!digitsOnly($('fArea').value) || Number(u.area) >= numVal('fArea')) &&
-    (!digitsOnly($('fTotal').value) || Number(u.total) <= numVal('fTotal')) &&
-    (!digitsOnly($('fPaid').value) || Number(u.paid) >= numVal('fPaid')) &&
-    (!digitsOnly($('fOffer').value) || Number(u.offer) <= numVal('fOffer')) &&
-    (!filterYear || u.bYear === filterYear) &&
-    (!onlyFav || favs.includes(u.id))
-  );
+let unitsView = 'carousel';
+try{ unitsView = localStorage.getItem('noor_view') === 'grid' ? 'grid' : 'carousel'; }catch(_){ unitsView = 'carousel'; }
 
-  const sort = $('sort').value;
-  if(sort === 'offerAsc') list.sort((a,b) => Number(a.offer) - Number(b.offer));
-  if(sort === 'totalAsc') list.sort((a,b) => Number(a.total) - Number(b.total));
-  if(sort === 'areaDesc') list.sort((a,b) => Number(b.area) - Number(a.area));
+function cardHtml(u, mode){
 
-  $('listTitle').textContent = onlyFav ? 'وحداتي المفضلة' : 'وحدات مدينة نور';
-  $('count').textContent = `(${list.length} وحدة)`;
-
-  const cardsHtml = list.map(u => {
     const bDate = formatBooking(u);
     const bookYear = u.bYear ? `20${u.bYear}` : '';
     const photos = Array.isArray(u.photos) ? u.photos.filter(Boolean) : [];
@@ -2468,7 +2493,9 @@ function render(){
       ['المستندات', Array.isArray(u.docs) && u.docs.length ? u.docs.map(d => d.name).join('، ') : ''],
     ].filter(r => r[1] !== '' && r[1] !== null && r[1] !== undefined)
      .map(r => `<div class="drow"><b>${esc(r[0])}</b><span>${esc(String(r[1]))}</span></div>`).join('');
-    const waHref = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('2') ? cleanPhone : '2' + cleanPhone}` : 'https://wa.me/';
+    const contactPhone = mode === 'carousel' ? AD_CONTACT_NUMBER : cleanPhone;
+    const waLabel = mode === 'carousel' ? 'واتساب' : 'واتساب المالك';
+    const waHref = contactPhone ? `https://wa.me/${contactPhone.startsWith('2') ? contactPhone : '2' + contactPhone}` : 'https://wa.me/';
 
     return `
  <article class="card">
@@ -2517,8 +2544,8 @@ function render(){
    ` : ''}
 
    <div class="card-actions">
-     ${cleanPhone
-       ? `<a class="wa-wide" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك" aria-label="واتساب المالك"><span class="wa-mark">💬</span> واتساب المالك</a>`
+     ${contactPhone
+       ? `<a class="wa-wide" target="_blank" rel="noopener" href="${waHref}" title="${waLabel}" aria-label="${waLabel}"><span class="wa-mark">💬</span> ${waLabel}</a>`
        : `<button type="button" class="wa-wide is-off" data-no-owner="${u.id}" title="واتساب المالك — مفيش رقم متسجل" aria-label="واتساب المالك — مفيش رقم متسجل"><span class="wa-mark">💬</span> واتساب المالك</button>`}
      <div class="ad-pair">
        <button type="button" class="ad-cell" data-copy-ad="long" data-id="${u.id}" title="نسخ إعلان كبير" aria-label="إعلان طويل">📢 إعلان طويل</button>
@@ -2540,20 +2567,165 @@ function render(){
    </div>
   </div>
  </article>`;
-  }).join('');
+}
 
-  const addTileHtml = `
+function addTileHtml(){
+  return `
   <aside class="add-tile" id="tileAdd" role="button" tabindex="0">
     <div class="add-art">＋</div>
     <b>إضافة وحدة جديدة</b>
     <small>إضافة سريعة بتصميم ثلاثي الأبعاد لمدينة نور</small>
   </aside>
  `;
-
-  $('cards').innerHTML = cardsHtml + addTileHtml;
-  $('tileAdd').onclick = () => openModal();
-  $('tileAdd').onkeydown = e => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(); } };
 }
+
+function bindAddTile(){
+  const tile = $('tileAdd');
+  if(!tile) return;
+  tile.onclick = () => openModal();
+  tile.onkeydown = e => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(); } };
+}
+
+function syncViewToggle(){
+  document.querySelectorAll('[data-view]').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === unitsView);
+    b.setAttribute('aria-pressed', b.dataset.view === unitsView ? 'true' : 'false');
+  });
+}
+
+function setUnitsView(v){
+  unitsView = v === 'grid' ? 'grid' : 'carousel';
+  try{ localStorage.setItem('noor_view', unitsView); }catch(_){}
+  render();
+}
+
+/* ===== عرض الكروسل: كروت الوحدات على قوس ثلاثي الأبعاد ===== */
+const carState = { active: 0, raf: 0, mx: 0, tilt: 0, els: [], N: 0 };
+
+function stopCarousel(){
+  if(carState.raf){ cancelAnimationFrame(carState.raf); carState.raf = 0; }
+  carState.els = [];
+}
+
+function updateCarInfo(){
+  const c = $('carCount');
+  if(c && carState.N) c.textContent = `${carState.active + 1} / ${carState.N}`;
+}
+
+function carStep(d){
+  if(!carState.N) return;
+  carState.active = (carState.active + d + carState.N) % carState.N;
+  updateCarInfo();
+}
+
+function carLoop(){
+  const els = carState.els, stage = $('carStage');
+  if(!els.length || !stage){ carState.raf = 0; return; }
+  const w = stage.clientWidth || 800;
+  const gap = Math.min(w / 4.2, 230);
+  const N = els.length;
+  carState.tilt += (carState.mx - carState.tilt) * .06;
+  const yOff = -(els[0].el.offsetHeight || 420) / 2;
+  els.forEach((c, i) => {
+    let off = i - carState.active;
+    if(off > N / 2) off -= N;
+    if(off < -N / 2) off += N;
+    const a = Math.abs(off), sg = Math.sign(off) || 1;
+    const tx = a === 0 ? 0 : off * gap * .8 + sg * gap * .5;
+    const ry = a === 0 ? carState.tilt * -8 : -sg * (32 + Math.min(a, 3) * 4) + carState.tilt * -6;
+    const tz = a === 0 ? 140 : -a * 90;
+    const op = a === 0 ? 1 : Math.max(.15, .6 - a * .16);
+    const bl = a === 0 ? 0 : Math.min(a * .8, 2.4);
+    c.x += (tx - c.x) * .12; c.r += (ry - c.r) * .12; c.z += (tz - c.z) * .12;
+    c.s += ((a === 0 ? 1.06 : 1) - c.s) * .12;
+    c.o += (op - c.o) * .12; c.b += (bl - c.b) * .12;
+    c.el.style.transform = `translate3d(${c.x}px,${yOff}px,${c.z}px) rotateY(${c.r}deg) scale(${c.s})`;
+    c.el.style.opacity = c.o;
+    c.el.style.filter = `blur(${c.b}px) brightness(${a === 0 ? 1 : .65})`;
+    c.el.style.zIndex = 100 - Math.round(a * 10);
+    c.el.classList.toggle('is-active', a === 0);
+  });
+  carState.raf = requestAnimationFrame(carLoop);
+}
+
+function startCarousel(){
+  const ring = $('carRing'), stage = $('carStage');
+  if(!ring || !stage) return;
+  const cards = [...ring.children];
+  carState.els = cards.map(el => ({ el, x: 0, r: 0, z: 0, s: 1, o: 1, b: 0 }));
+  carState.N = cards.length;
+  if(carState.active > cards.length - 1) carState.active = 0;
+  cards.forEach((el, i) => {
+    el.addEventListener('pointerenter', e => { if(e.pointerType === 'mouse'){ carState.active = i; updateCarInfo(); } });
+  });
+  stage.addEventListener('pointermove', e => {
+    const r = stage.getBoundingClientRect();
+    carState.mx = ((e.clientX - r.left) / r.width - .5) * 2;
+  });
+  stage.addEventListener('pointerleave', () => { carState.mx = 0; });
+  let sx = null;
+  stage.addEventListener('touchstart', e => { sx = e.touches[0] ? e.touches[0].clientX : null; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if(sx === null || !e.changedTouches[0]) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    sx = null;
+    if(Math.abs(dx) > 40) carStep(dx > 0 ? -1 : 1);
+  }, { passive: true });
+  updateCarInfo();
+  carLoop();
+}
+
+function renderGrid(list){
+  stopCarousel();
+  $('cards').className = 'units-grid';
+  $('cards').innerHTML = list.map(u => cardHtml(u)).join('') + addTileHtml();
+  bindAddTile();
+}
+
+function renderCarousel(list){
+  stopCarousel();
+  $('cards').className = 'units-view-carousel';
+  if(!list.length){
+    $('cards').innerHTML = `<div class="car-empty">مفيش وحدات مطابقة للفلتر</div>` + addTileHtml();
+    bindAddTile();
+    return;
+  }
+  $('cards').innerHTML = `
+  <div class="car-stage" id="carStage">
+    <div class="car-ring" id="carRing">${list.map(u => cardHtml(u, 'carousel')).join('')}</div>
+  </div>
+  <div class="car-controls">
+    <button type="button" class="car-nav" data-car="prev" aria-label="الوحدة السابقة">❯</button>
+    <span class="car-count" id="carCount" dir="ltr"></span>
+    <button type="button" class="car-nav" data-car="next" aria-label="الوحدة التالية">❮</button>
+  </div>
+  ${addTileHtml()}`;
+  bindAddTile();
+  startCarousel();
+}
+
+function render(){
+  const list = units.filter(u =>
+    (!$('fType').value || u.type === $('fType').value) &&
+    (!digitsOnly($('fArea').value) || Number(u.area) >= numVal('fArea')) &&
+    (!digitsOnly($('fTotal').value) || Number(u.total) <= numVal('fTotal')) &&
+    (!digitsOnly($('fPaid').value) || Number(u.paid) >= numVal('fPaid')) &&
+    (!digitsOnly($('fOffer').value) || Number(u.offer) <= numVal('fOffer')) &&
+    (!filterYear || u.bYear === filterYear) &&
+    (!onlyFav || favs.includes(u.id))
+  );
+
+  const sort = $('sort').value;
+  if(sort === 'offerAsc') list.sort((a,b) => Number(a.offer) - Number(b.offer));
+  if(sort === 'totalAsc') list.sort((a,b) => Number(a.total) - Number(b.total));
+  if(sort === 'areaDesc') list.sort((a,b) => Number(b.area) - Number(a.area));
+
+  $('listTitle').textContent = onlyFav ? 'وحداتي المفضلة' : 'وحدات مدينة نور';
+  $('count').textContent = `(${list.length} وحدة)`;
+  syncViewToggle();
+  if(unitsView === 'grid') renderGrid(list); else renderCarousel(list);
+}
+
 
 function openModal(id = null){
   if(readOnly && id){
@@ -2774,7 +2946,18 @@ $('pvStage').addEventListener('touchend', e => {
   if(Math.abs(dx) > 40) stepPhotoViewer(dx > 0 ? -1 : 1);
 }, { passive: true });
 
+document.querySelectorAll('[data-view]').forEach(b => {
+  b.onclick = () => setUnitsView(b.dataset.view);
+});
+
 $('cards').onclick = async e => {
+  const carBtn = e.target.closest('[data-car]');
+  if(carBtn){ carStep(carBtn.dataset.car === 'next' ? 1 : -1); return; }
+  const carCard = e.target.closest('.car-ring .card');
+  if(carCard && !e.target.closest('button,a')){
+    const idx = [...carCard.parentNode.children].indexOf(carCard);
+    if(idx >= 0){ carState.active = idx; updateCarInfo(); }
+  }
   const ph = e.target.closest('[data-photo]');
   if(ph){
     openPhotoViewer(ph.dataset.photo, Number(ph.dataset.photoIndex) || 0);
