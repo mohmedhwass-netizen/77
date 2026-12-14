@@ -1678,7 +1678,7 @@ body.filter-mode .cmp-bar{display:none!important}
 
   <div class="hero3d-title-wrap" id="heroTitleLayer">
     <div class="hero3d-kicker">CAPITAL GARDENS</div>
-    <h1 class="hero3d-word">NOOR<br>CITY</h1>
+    <h1 class="hero3d-word" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">NOOR<br>CITY</h1>
   </div>
 
   <div class="hero3d-skyline" id="heroSkyline" aria-hidden="true">
@@ -2265,6 +2265,33 @@ async function claimFromHash(){
     await migrateLocalUnits();
   }
   return claimed;
+}
+
+/* ===== تفعيل الجهاز من غير لينك: ضغط طويل على عنوان NOOR CITY ===== */
+async function claimWithCode(rawCode){
+  const code = String(rawCode || '').trim();
+  if(!code) return { ok: false, message: 'اكتب كود التفعيل.' };
+  const res = await apiCall('/api/owner/claim', { method: 'POST', body: { code } });
+  if(res.ok && res.data && res.data.owner_key) return { ok: true, key: res.data.owner_key };
+  return { ok: false, message: apiError(res.data, 'الكود مش مقبول. اتأكد منه وجرّب تاني.') };
+}
+async function openOwnerCodeDialog(errorText){
+  const val = await openDialog({
+    title: 'تفعيل الجهاز',
+    message: errorText || 'اكتب كود المالك.',
+    withInput: true,
+    placeholder: 'كود التفعيل',
+    okText: 'تفعيل',
+    cancelText: 'إلغاء'
+  });
+  if(val === null) return;
+  const out = await claimWithCode(val);
+  if(out.ok){
+    saveOwnerKey(out.key);
+    location.reload();
+    return;
+  }
+  await openOwnerCodeDialog(out.message);
 }
 
 async function migrateLocalUnits(){
@@ -4124,6 +4151,26 @@ if($('waSheet')){
   });
   document.addEventListener('keydown', e => { if(e.key === 'Escape') waSheetClose(); });
 }
+
+/* ضغط طويل (600ms) على عنوان NOOR CITY بيفتح خانة كود المالك — من غير أي زرار ظاهر */
+(function(){
+  const titleEl = document.querySelector('.hero3d-word');
+  if(!titleEl) return;
+  let timer = null;
+  const start = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { timer = null; openOwnerCodeDialog(); }, 600);
+  };
+  const cancel = () => { if(timer){ clearTimeout(timer); timer = null; } };
+  titleEl.addEventListener('pointerdown', start);
+  titleEl.addEventListener('pointerup', cancel);
+  titleEl.addEventListener('pointerleave', cancel);
+  titleEl.addEventListener('pointercancel', cancel);
+  titleEl.addEventListener('touchstart', start, { passive: true });
+  titleEl.addEventListener('touchend', cancel);
+  titleEl.addEventListener('touchcancel', cancel);
+  titleEl.addEventListener('contextmenu', e => e.preventDefault());
+})();
 function renderFilterList(){
   const list = $('fvList'), counter = $('fvCount');
   if(!list) return;
