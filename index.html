@@ -3899,6 +3899,14 @@ async function seedPhonesToServer(numbers){
   const res = await phonesCall('/api/phones/seed', { method: 'POST', body: { numbers: list } });
   if(res.ok && res.data && res.data.ok){
     try { localStorage.setItem(PHONES_SEEDED_STORE, String(res.data.version || '1')); }catch(_){}
+    /* الأرقام اللي كان عاملها خلصت على الجهاز بتتحفظ على السيرفر كمان
+       عشان ما ترجعش تظهر تاني بعد الزرع */
+    const doneList = loadFilterNumbers().filter(n => n.done).map(n => n.phone).filter(Boolean);
+    for(let i = 0; i < doneList.length; i += 6){
+      await Promise.all(doneList.slice(i, i + 6).map(num =>
+        phonesCall('/api/phones/done', { method: 'POST', body: { number: num, done: true } })
+      ));
+    }
     await loadPhonesFromServer();
     return true;
   }
