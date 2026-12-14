@@ -2679,129 +2679,106 @@ function parsePropertyText(rawText = "") {
 
 const fmtAr = n => (typeof n === 'number' && !Number.isNaN(n) ? n.toLocaleString('ar-EG') : '');
 
-/* Ad text follows the wording Mohamed wrote for parsePropertyText / buildAdsFromRawText.
-   Units are already structured, so we build the same shape the parser returns instead of re-parsing text. */
+/* ===== نصوص الإعلانات — نسخة محمد زي ما هي ===== */
+const AD_CONTACT_NUMBER = '01515190996';
 
-/* الإعلان بيطلع برقم التواصل الثابت، فأي رقم مالك مكتوب جوه نص الوصف بيتحوّل لنفس الرقم قبل ما يظهر في الإعلان */
-function adPhoneScrub(text, owner, keepNums){
-  let t = String(text || '');
-  const ownerDigits = String(owner || '').replace(/\D/g, '');
-  if(ownerDigits.length >= 8) t = t.split(ownerDigits).join(AD_CONTACT_NUMBER);
-  t = t.replace(/\+\d[\d\s-]{6,}\d/g, AD_CONTACT_NUMBER);
-  /* أي رقم 8 خانات أو أكتر بيتشال من وصف الإعلان — إلا أرقام الوحدة نفسها (مساحة/مدفوع/أوفر/توتال) */
-  const keep = new Set((keepNums || []).map(function(n){ return String(n == null ? '' : n).replace(/\D/g, ''); }).filter(function(n){ return n.length >= 8; }));
-  t = t.replace(/\d{8,}/g, function(m){ return keep.has(m) ? m : AD_CONTACT_NUMBER; });
-  return t;
-}
-function unitToAdShape(u){
-  const desc = String(u.description || '').trim();
+/* تحويل الوحدة لشكل الأدفنكشنز اللي بتقرأ منه */
+function adUnitFor(u){
   return {
-    type: u.type || 'شقة',
+    type: u.type || '',
     area: Number(digitsOnly(u.area)) || null,
-    location: 'مدينة نور',
-    paid: Number(digitsOnly(u.paid)) || null,
-    offer: Number(digitsOnly(u.offer)) || null,
+    zone: u.q || '',
+    bookingYear: u.bYear ? '20' + String(u.bYear).slice(-2) : '',
+    view: '',
+    floor: '',
+    rooms: u.rooms || '',
+    baths: '',
+    hasMaster: false,
+    status: '',
     total: Number(digitsOnly(u.total)) || null,
-    bMonth: u.bMonth ? Number(u.bMonth) : null,
-    bYear: u.bYear ? Number('20' + String(u.bYear).slice(-2)) : null,
-    owner: String(u.owner || '').trim(),
-    savingHighlight: '',
-    description: adPhoneScrub(desc.length > 160 ? desc.slice(0, 160).trim() + '…' : desc, u.owner, [u.area, u.paid, u.offer, u.total])
+    over: Number(digitsOnly(u.offer)) || null,
+    paid: Number(digitsOnly(u.paid)) || null,
+    phone: ''
   };
 }
 
-/* رقم التواصل الثابت اللي بيطلع في كل إعلان — رقم المالك بيفضل زي ما هو على الكارت وزرار الواتساب */
-const AD_CONTACT_NUMBER = '01515190996';
+function generateShortAd(unit) {
+    const type = unit.type || 'شقة';
+    const area = unit.area ? `${unit.area}م²` : '';
+    const zone = unit.zone ? `(${unit.zone})` : '';
+    const booking = unit.bookingYear ? `حجز ${unit.bookingYear}` : 'حجز قديم';
+    const view = unit.view ? `، ${unit.view}` : '';
+    const total = unit.total ? `💰 التوتال: ${Number(unit.total).toLocaleString('en-US')} ج.م` : '';
+    const over = unit.over ? `💵 الأوفر: ${Number(unit.over).toLocaleString('en-US')} ج.م` : '';
+    const phone = unit.phone || '01063646091';
 
-function buildAd(u, mode='short'){
-  const shape = unitToAdShape(u);
-  const areaTxt = shape.area ? `${shape.area} م²` : '';
-  const paidTxt = fmtAr(shape.paid);
-  const offerTxt = fmtAr(shape.offer);
-  const totalTxt = fmtAr(shape.total);
-  const keyStats = [
-    paidTxt ? `مدفوع ${paidTxt}` : '',
-    offerTxt ? `أوفر ${offerTxt}` : '',
-    totalTxt ? `استلام ${totalTxt}` : ''
-  ].filter(Boolean).join(' / ');
+    let priceLine = '';
+    if (total && over) {
+        priceLine = `${total} | ${over}`;
+    } else {
+        priceLine = total || over;
+    }
 
-  const shortAd = [
-    `⚡ لقطة في ${shape.location || 'نور'}: ${shape.type} ${areaTxt}${shape.description ? ` — ${shape.description}` : ''}${keyStats ? ` (${keyStats})` : ''}${shape.savingHighlight ? ` — ${shape.savingHighlight}!` : ''}`,
-    `📲 الحقها قبل ما تطير: ${AD_CONTACT_NUMBER}`
-  ].filter(Boolean).join('\n');
+    const adText = `✨ فرصة في مدينة نور ${zone}
+🏡 ${type} ${area} – ${booking}${view}
+${priceLine}
+📞 للتواصل: ${phone}`.trim();
 
-  const detailBullets = [
-    areaTxt ? `• الوحدة والموقع: ${shape.type} ${areaTxt} — ${shape.location || 'مدينة نور'}` : '',
-    shape.description ? `• التفاصيل: ${shape.description}` : '',
-    paidTxt ? `• المدفوع: ${paidTxt} جنيه` : '',
-    offerTxt ? `• الأوفر: ${offerTxt} جنيه` : '',
-    totalTxt ? `• إجمالي الاستلام: ${totalTxt} جنيه` : '',
-    shape.savingHighlight ? `• ميزة السعر: ${shape.savingHighlight}` : ''
-  ].filter(Boolean).join('\n');
-
-  const longAd = [
-    `🚨 صفقة مش بتتكرر في ${shape.location || 'مدينة نور'}... ${shape.type} ${areaTxt} هتخطف عينك من أول ثانية! 🚨`,
-    shape.savingHighlight
-      ? `الفرصة هنا واضحة وصريحة: ${shape.savingHighlight} مقارنة بالسوق، واللي بيسبق في الحاجات دي بياخد ميزة مش بتتكرر.`
-      : `فرصة حقيقية في ${shape.location || 'مدينة نور'} للي بيدور على خطوة محسوبة صح قبل ما الأسعار تتحرك.`,
-    detailBullets ? `تفاصيل الشقة:\n${detailBullets}` : '',
-    `🔥 متستناش الفرصة تروح لغيرك — كلّمنا فوراً على: ${AD_CONTACT_NUMBER}`
-  ].filter(Boolean).join('\n\n');
-
-  return mode === 'long' ? longAd : shortAd;
+    return adText;
 }
 
-/* ===== مشاركة الوحدة: نص جاهز من غير رقم المالك ولا اسمه ===== */
-const SHARE_PAGE_LINK = 'https://mohmedhwass-netizen.github.io/77/';
-function shareTextScrub(text, owner, keepNums){
-  let t = String(text || '');
-  const ownerDigits = String(owner || '').replace(/\D/g, '');
-  if(ownerDigits.length >= 8){
-    t = t.split(ownerDigits).join(' ');
-    if(ownerDigits.startsWith('20')) t = t.split(ownerDigits.slice(2)).join(' ');
-  }
-  const keep = new Set((keepNums || []).map(n => String(n == null ? '' : n).replace(/\D/g, '')).filter(n => n.length >= 8));
-  t = t.replace(/\d{8,}/g, m => keep.has(m) ? m : ' ');
-  return t.replace(/[ \t]{2,}/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+function generateLongAd(unit) {
+    const type = unit.type || 'وحدة سكنية';
+    const area = unit.area ? `${unit.area} متر` : '';
+    const zone = unit.zone ? `– ${unit.zone}` : '';
+    const booking = unit.bookingYear ? `حجز ${unit.bookingYear}` : 'حجز قديم';
+    const view = unit.view ? `🌳 إطلالة: ${unit.view}` : '';
+    const floor = unit.floor ? `🏢 الدور: ${unit.floor}` : '';
+    const rooms = unit.rooms ? `🛏️ الغرف: ${unit.rooms}` : '';
+    const baths = unit.baths ? `🚿 الحمامات: ${unit.baths}` : '';
+    const master = unit.hasMaster ? `✨ تشمل غرفة ماستر` : '';
+    const status = unit.status ? `📌 الحجز: ${unit.status}` : '';
+
+    const priceLines = [];
+    if (unit.total) {
+        priceLines.push(`💰 إجمالي العقد: ${Number(unit.total).toLocaleString('en-US')} جنيه`);
+    }
+    if (unit.over) {
+        priceLines.push(`💵 الأوفر المطلوب: ${Number(unit.over).toLocaleString('en-US')} جنيه`);
+    }
+    if (unit.paid) {
+        priceLines.push(`✅ المدفوع: ${Number(unit.paid).toLocaleString('en-US')} جنيه`);
+    }
+
+    const specs = [view, floor, rooms, baths, master, status]
+        .filter(Boolean)
+        .join('\n- ');
+
+    const phone = unit.phone || '01063646091';
+
+    const sections = [
+        `🔥 فرصة مميزة للبيع في مدينة نور ${zone} 🔥`,
+        `🏡 ${type} ${area} – ${booking}`,
+        specs ? `تفاصيل الوحدة:\n- ${specs}` : '',
+        priceLines.length ? priceLines.join('\n') : '',
+        `✨ موقع مميز واستغلال ممتاز للمساحة في مدينة نور.`,
+        `📞 للتفاصيل والاستفسار: ${phone}`
+    ].filter(Boolean);
+
+    return sections.join('\n\n').trim();
 }
-function buildShareText(u){
-  const areaNum = Number(digitsOnly(u.area));
-  const money = v => Number(digitsOnly(v)) ? `${fmt(digitsOnly(v))} جنيه` : '';
-  const rows = [
-    ['النوع', u.type || ''],
-    ['المساحة', areaNum ? `${fmt(areaNum)} م²` : ''],
-    ['التوتل', money(u.total)],
-    ['المدفوع', money(u.paid)],
-    ['الأوفر', money(u.offer)],
-    ['الحجز', formatBooking(u)],
-    ['الغرف', u.rooms ? `${u.rooms} غرف` : '']
-  ].filter(r => r[1]);
-  const desc = shareTextScrub(u.description, u.owner, [u.area, u.paid, u.offer, u.total]);
-  return [
-    `🏠 ${u.type || 'وحدة'} في مدينة نور`,
-    '',
-    rows.map(r => `• ${r[0]}: ${r[1]}`).join('\n'),
-    desc ? '\n' + desc : '',
-    '',
-    SHARE_PAGE_LINK
-  ].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+function copyShortAd(unit) {
+    const text = generateShortAd(unit);
+    copyTextSafe(text).then(ok => {
+        if(ok) showNotice('تم نسخ الإعلان المختصر بنجاح! 📋');
+        else openDialog({ title: 'نص الإعلان', message: text, withInput: false, okText: 'حسناً', cancelText: 'إغلاق' });
+    });
 }
-async function shareUnit(u, btn){
-  if(!u) return;
-  const text = buildShareText(u);
-  if(navigator.share){
-    try{ await navigator.share({ text }); return; }
-    catch(err){ if(err && err.name === 'AbortError') return; }
-  }
-  const copied = await copyTextSafe(text);
-  if(copied && btn){
-    const orig = btn.innerHTML;
-    btn.classList.add('copied');
-    btn.textContent = 'تم النسخ ✓';
-    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = orig; }, 1500);
-  }else if(!copied){
-    await openDialog({ title: 'مشاركة', message: text, withInput: false, okText: 'حسناً', cancelText: 'إغلاق' });
-  }
+
+function buildAd(u, mode = 'short'){
+  const unit = adUnitFor(u);
+  return mode === 'long' ? generateLongAd(unit) : generateShortAd(unit);
 }
 
 function updateModalAdPreview(){
@@ -3842,6 +3819,10 @@ $('cards').onclick = async e => {
   const adBtn = e.target.closest('[data-copy-ad]');
   if(adBtn){
     const u = units.find(x => x.id === adBtn.dataset.id);
+    if(u && adBtn.dataset.copyAd === 'short'){
+      copyShortAd(adUnitFor(u));
+      return;
+    }
     if(u){
       const text = buildAd(u, adBtn.dataset.copyAd);
       const copied = await copyTextSafe(text);
