@@ -1020,7 +1020,7 @@ body.viewer-open{overflow:hidden}
 }
 .spec-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .spec-head b{font-size:14.5px;font-weight:900;color:var(--white)}
-.spec-head span{font-size:11px;font-weight:800;color:var(--muted)}
+.spec-head span{font-size:11.5px;font-weight:800;color:var(--accent)}
 .spec-grid{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
 }
@@ -1032,7 +1032,7 @@ body.viewer-open{overflow:hidden}
 .spec-kv small{display:block;color:var(--muted);font-size:10.5px;font-weight:800}
 .spec-kv strong{color:var(--white);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .spec-kv.wide{grid-column:1/-1}
-.spec-desc{margin:0;font-size:11.5px;line-height:1.6;color:var(--white);opacity:.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.spec-desc{margin:0;font-size:12px;line-height:1.5;color:var(--text-sub)}
 .spec-card{min-width:0}
 .spec-wa{
   display:flex;align-items:center;justify-content:center;gap:6px;
@@ -2804,14 +2804,15 @@ function specThumbHtml(u, selected){
   const inner = photo
     ? `<img src="${photo}" alt="${esc(label)}">`
     : `<span class="sp-ico">🏠</span><span class="sp-type">${esc(u.type || 'وحدة')}</span><span class="sp-area">${Number(u.area) ? fmt(u.area) + ' م²' : 'بدون صورة'}</span>`;
-  return `<button type="button" class="spec-thumb${photo ? '' : ' no-photo'}${selected ? ' is-selected' : ''}" data-spec-id="${esc(u.id)}" aria-label="عرض مواصفات ${esc(label)}" aria-pressed="${selected ? 'true' : 'false'}">${inner}<span class="spec-thumb-cap">${esc(label)}</span></button>`;
+  const title = `${u.type || 'وحدة'} — مدينة نور${u.q ? ' (' + u.q + ')' : ''}`;
+  const price = Number(u.total) ? fmt(u.total) : '';
+  return `<button type="button" class="spec-thumb${photo ? '' : ' no-photo'}${selected ? ' is-selected' : ''}" data-spec-id="${esc(u.id)}" data-title="${esc(title)}" data-area="${Number(u.area) ? fmt(u.area) : ''}" data-price="${esc(price)}" data-image="${esc(photo)}" aria-label="عرض مواصفات ${esc(label)}" aria-pressed="${selected ? 'true' : 'false'}">${inner}<span class="spec-thumb-cap">${esc(label)}</span></button>`;
 }
 function specCardHtml(u){
   const cleanPhone = String(u.owner || '').replace(/\D/g, '');
-  const waHref = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('2') ? cleanPhone : '2' + cleanPhone}` : '';
+  const waHref = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('2') ? cleanPhone : '2' + cleanPhone}` : 'https://wa.me/';
   const bookYear = u.bYear ? `20${u.bYear}` : '';
-  const sub = [u.q, u.rooms ? `${u.rooms} غرف` : ''].filter(Boolean).join(' · ');
-  const head = `<div class="spec-head"><b>${esc(u.type || 'وحدة')}</b><span>${esc(sub)}</span></div>`;
+  const head = `<div class="spec-head"><b>${esc(u.type || 'وحدة')} — مدينة نور${u.q ? ' (' + esc(u.q) + ')' : ''}</b><span>${u.rooms ? esc(u.rooms) + ' غرف' : ''}</span></div>`;
   const cells = [
     ['المساحة', Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح', ''],
     ['المقدم (مدفوع + أوفر)', specAdvance(u), ''],
@@ -2820,9 +2821,9 @@ function specCardHtml(u){
     ['الحجز', bookYear || 'غير متاح', ' wide']
   ].map(r => `<div class="spec-kv${r[2]}"><small>${r[0]}</small><strong>${r[1]}</strong></div>`).join('');
   const desc = u.description ? `<p class="spec-desc">${esc(u.description)}</p>` : '';
-  const wa = waHref
+  const wa = cleanPhone
     ? `<a class="spec-wa" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك">💬 استفسار عن الوحدة عبر واتساب</a>`
-    : `<span class="spec-wa is-off" title="مفيش رقم مالك متسجل">💬 واتساب المالك — مفيش رقم</span>`;
+    : `<a class="spec-wa is-off" href="https://wa.me/" target="_blank" rel="noopener" title="مفيش رقم مالك متسجل">💬 واتساب المالك — مفيش رقم</a>`;
   return head + `<div class="spec-grid">${cells}</div>` + desc + wa;
 }
 function paintSpecCard(list, id){
