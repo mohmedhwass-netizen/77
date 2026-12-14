@@ -681,8 +681,8 @@ body.is-readonly [data-del]{display:none!important}
 .car-empty{text-align:center;color:var(--text-sub);font-weight:700;padding:40px 0}
 .hidden-badge{display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:800;color:#fbbf24;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.12);border-radius:999px;padding:2px 8px}
 @media(max-width:680px){
-  .car-stage{height:520px;perspective:1100px}
-  .car-ring .card{--cw:min(250px,80vw)}
+  .car-stage{height:520px;perspective:1200px}
+  .car-ring .card{--cw:min(250px,64vw)}
 }
 @media (prefers-reduced-motion:reduce){ .car-ring .card{transition:none} }
 
@@ -892,7 +892,7 @@ body.viewer-open{overflow:hidden}
 }
 .unit-stats .uico{font-size:14px;line-height:1.1}
 .unit-stats .ulbl{font-size:9.5px;font-weight:800;color:var(--muted);white-space:nowrap}
-.unit-stats .uval{font-size:clamp(9.5px,2.7vw,11px);font-weight:800;color:var(--accent);line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:-.2px}
+.unit-stats .uval{font-size:clamp(9.5px,2.7vw,11px);font-weight:800;color:var(--accent);line-height:1.3;width:100%;max-width:100%;white-space:nowrap;overflow:hidden;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .unit-stats .ustat.offer .uval{color:var(--mint)}
 .unit-stats .ustat.is-off .uval{color:var(--muted);font-weight:700;font-size:10px}
 .unit-stats .ustat.is-off .uico{opacity:.45;filter:grayscale(.6)}
@@ -2605,12 +2605,33 @@ function addTileHtml(){
  `;
 }
 
+/* يصغّر خط الرقم جوه البلاطة لحد ما الرقم يبان كامل — مفيش قص لأي رقم */
+function fitStatValues(root){
+  const scope = root || document;
+  scope.querySelectorAll('.unit-stats .uval').forEach(el => {
+    el.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(el).fontSize) || 10.5;
+    let guard = 0;
+    while(el.scrollWidth > el.clientWidth + 0.5 && fs > 7.5 && guard < 24){
+      fs -= 0.35;
+      el.style.fontSize = fs.toFixed(2) + 'px';
+      guard++;
+    }
+  });
+}
+
 function bindAddTile(){
   const tile = $('tileAdd');
   if(!tile) return;
   tile.onclick = () => openModal();
   tile.onkeydown = e => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(); } };
 }
+
+let fitResizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(fitResizeTimer);
+  fitResizeTimer = setTimeout(() => fitStatValues(document), 120);
+});
 
 function syncViewToggle(){
   document.querySelectorAll('[data-view]').forEach(b => {
@@ -2659,11 +2680,15 @@ function carLoop(){
     const a = Math.abs(off), sg = Math.sign(off) || 1;
     const tx = a === 0 ? 0 : off * gap * .8 + sg * gap * .5;
     const ry = a === 0 ? carState.tilt * -8 : -sg * (32 + Math.min(a, 3) * 4) + carState.tilt * -6;
-    const tz = a === 0 ? 140 : -a * 90;
+    /* على الشاشات الضيقة منكبّرش الكارت النشط عشان يفضل جوه عرض الشاشة من غير قص */
+    const narrow = w < 520;
+    const tzActive = narrow ? Math.min(60, w * 0.14) : 140;
+    const sActive = narrow ? 1 : 1.06;
+    const tz = a === 0 ? tzActive : -a * 90;
     const op = a === 0 ? 1 : Math.max(.15, .6 - a * .16);
     const bl = a === 0 ? 0 : Math.min(a * .8, 2.4);
     c.x += (tx - c.x) * .12; c.r += (ry - c.r) * .12; c.z += (tz - c.z) * .12;
-    c.s += ((a === 0 ? 1.06 : 1) - c.s) * .12;
+    c.s += ((a === 0 ? sActive : 1) - c.s) * .12;
     c.o += (op - c.o) * .12; c.b += (bl - c.b) * .12;
     c.el.style.transform = `translate3d(${c.x}px,${yOff}px,${c.z}px) rotateY(${c.r}deg) scale(${c.s})`;
     c.el.style.opacity = c.o;
@@ -2706,6 +2731,7 @@ function renderGrid(list){
   $('cards').className = 'units-grid';
   $('cards').innerHTML = list.map(u => cardHtml(u)).join('') + addTileHtml();
   bindAddTile();
+  fitStatValues($('cards'));
 }
 
 function renderCarousel(list){
@@ -2728,6 +2754,8 @@ function renderCarousel(list){
   ${addTileHtml()}`;
   bindAddTile();
   startCarousel();
+  fitStatValues($('cards'));
+  setTimeout(() => fitStatValues($('cards')), 60);
 }
 
 function render(){
