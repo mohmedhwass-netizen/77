@@ -807,17 +807,27 @@ body.is-readonly [data-del]{display:none!important}
 }
 .card-date-mini{font-size:11px;color:#7dd3fc;font-weight:700}
 
-.inline-metrics{
-  font-size:11.5px;font-weight:700;color:var(--text-sub);
+.unit-stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+  margin-bottom:9px;
+}
+.unit-stats .ustat{
   background:var(--input-bg);
   border:1px solid rgba(148,163,184,0.14);
-  border-radius:9px;
-  padding:6px 8px;
-  margin-bottom:8px;
-  line-height:1.6;
+  border-radius:10px;
+  padding:7px 4px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  text-align:center;min-width:0;overflow:hidden;
 }
-.inline-metrics span.val{color:var(--accent);font-weight:800}
-.inline-metrics span.mint{color:var(--mint);font-weight:800}
+.unit-stats .uico{font-size:14px;line-height:1.1}
+.unit-stats .ulbl{font-size:9.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.unit-stats .uval{font-size:11px;font-weight:800;color:var(--accent);line-height:1.3;max-width:100%;word-break:break-word}
+.unit-stats .ustat.offer .uval{color:var(--mint)}
+.unit-stats .ustat.is-off .uval{color:var(--muted);font-weight:700;font-size:10px}
+.unit-stats .ustat.is-off .uico{opacity:.45;filter:grayscale(.6)}
+.det-desc{margin:0 0 4px}
+.det-desc b{display:block;color:var(--muted);font-weight:800;font-size:11.5px;margin-bottom:3px}
+.det-desc p{margin:0;color:var(--white);font-weight:600;font-size:11.5px;line-height:1.6;word-break:break-word}
 
 .desc{font-size:11.5px;color:#94a3b8;line-height:1.55;margin:0 0 12px;flex:1}
 
@@ -2360,13 +2370,6 @@ function render(){
     const idx = photoIndices[u.id] || 0;
     const currentPhoto = photos[idx] || '';
     const cleanPhone = String(u.owner || '').replace(/\D/g, '');
-    const metrics = [];
-    if(Number(u.area)) metrics.push(`المساحة: <span class="val">${fmt(u.area)}م²</span>`);
-    if(Number(u.paid)) metrics.push(`المدفوع: <span class="mint">${fmt(u.paid)}</span>`);
-    if(Number(u.offer)) metrics.push(`الأوفر: <span class="mint">${fmt(u.offer)}</span>`);
-    if(Number(u.total)) metrics.push(`التوتل: <span class="val">${fmt(u.total)}</span>`);
-    if(bDate) metrics.push(`الحجز: <span class="val">${esc(bDate)}</span>`);
-    if(!metrics.length) metrics.push('<span class="muted">لا تفاصيل مسجلة</span>');
     const detailRows = [
       ['النوع', u.type],
       ['الموقع', u.q],
@@ -2379,7 +2382,6 @@ function render(){
       ['رقم المالك', u.owner],
       ['الصور', Array.isArray(u.photos) && u.photos.length ? `${u.photos.length} صورة` : ''],
       ['المستندات', Array.isArray(u.docs) && u.docs.length ? u.docs.map(d => d.name).join('، ') : ''],
-      ['الوصف', u.description]
     ].filter(r => r[1] !== '' && r[1] !== null && r[1] !== undefined)
      .map(r => `<div class="drow"><b>${esc(r[0])}</b><span>${esc(String(r[1]))}</span></div>`).join('');
     const waHref = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('2') ? cleanPhone : '2' + cleanPhone}` : 'https://wa.me/';
@@ -2404,11 +2406,24 @@ function render(){
      ${u.q ? `<span class="badge-q">${esc(u.q)}</span>` : ''}
    </div>
 
-   <div class="inline-metrics">
-     ${metrics.join(' ، ')}
+   <div class="unit-stats">
+     <div class="ustat${Number(u.area) ? '' : ' is-off'}">
+       <span class="uico">📐</span><span class="ulbl">المساحة</span>
+       <span class="uval">${Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح'}</span>
+     </div>
+     <div class="ustat offer${Number(u.offer) ? '' : ' is-off'}">
+       <span class="uico">🏷️</span><span class="ulbl">الأوفر</span>
+       <span class="uval">${Number(u.offer) ? fmt(u.offer) : 'غير متاح'}</span>
+     </div>
+     <div class="ustat${Number(u.total) ? '' : ' is-off'}">
+       <span class="uico">💰</span><span class="ulbl">التوتال</span>
+       <span class="uval">${Number(u.total) ? fmt(u.total) : 'غير متاح'}</span>
+     </div>
+     <div class="ustat${bDate ? '' : ' is-off'}">
+       <span class="uico">📅</span><span class="ulbl">الحجز</span>
+       <span class="uval">${bDate ? esc(bDate) : 'غير متاح'}</span>
+     </div>
    </div>
-
-   <p class="desc">${esc(u.description || 'تصفح الوحدات والأسعار وتواريخ الحجز في مدينة نور طلعت مصطفى')}</p>
 
    ${docs.length ? `
      <div class="docs-strip">
@@ -2428,6 +2443,7 @@ function render(){
    <button type="button" class="details-btn" data-details="${u.id}" aria-expanded="${expandedCards.has(u.id) ? 'true' : 'false'}">تفاصيل <span class="det-arrow">${expandedCards.has(u.id) ? '▴' : '▾'}</span></button>
 
    <div class="unit-details" id="det-${u.id}" ${expandedCards.has(u.id) ? '' : 'hidden'}>
+     ${u.description ? `<div class="det-desc"><b>الوصف</b><p>${esc(u.description)}</p></div>` : ''}
      ${detailRows}
    </div>
 
