@@ -2222,12 +2222,14 @@ const fmtAr = n => (typeof n === 'number' && !Number.isNaN(n) ? n.toLocaleString
    Units are already structured, so we build the same shape the parser returns instead of re-parsing text. */
 
 /* الإعلان بيطلع برقم التواصل الثابت، فأي رقم مالك مكتوب جوه نص الوصف بيتحوّل لنفس الرقم قبل ما يظهر في الإعلان */
-function adPhoneScrub(text, owner){
+function adPhoneScrub(text, owner, keepNums){
   let t = String(text || '');
   const ownerDigits = String(owner || '').replace(/\D/g, '');
-  if(ownerDigits.length >= 9) t = t.split(ownerDigits).join(AD_CONTACT_NUMBER);
+  if(ownerDigits.length >= 8) t = t.split(ownerDigits).join(AD_CONTACT_NUMBER);
   t = t.replace(/\+\d[\d\s-]{6,}\d/g, AD_CONTACT_NUMBER);
-  t = t.replace(/\d{9,}/g, AD_CONTACT_NUMBER);
+  /* أي رقم 8 خانات أو أكتر بيتشال من وصف الإعلان — إلا أرقام الوحدة نفسها (مساحة/مدفوع/أوفر/توتال) */
+  const keep = new Set((keepNums || []).map(function(n){ return String(n == null ? '' : n).replace(/\D/g, ''); }).filter(function(n){ return n.length >= 8; }));
+  t = t.replace(/\d{8,}/g, function(m){ return keep.has(m) ? m : AD_CONTACT_NUMBER; });
   return t;
 }
 function unitToAdShape(u){
@@ -2243,7 +2245,7 @@ function unitToAdShape(u){
     bYear: u.bYear ? Number('20' + String(u.bYear).slice(-2)) : null,
     owner: String(u.owner || '').trim(),
     savingHighlight: '',
-    description: adPhoneScrub(desc.length > 160 ? desc.slice(0, 160).trim() + '…' : desc, u.owner)
+    description: adPhoneScrub(desc.length > 160 ? desc.slice(0, 160).trim() + '…' : desc, u.owner, [u.area, u.paid, u.offer, u.total])
   };
 }
 
