@@ -967,6 +967,7 @@ body.viewer-open{overflow:hidden}
 .spec-strip{
   display:flex;
   align-items:center;
+  justify-content:center;
   padding:14px 10px;
   overflow-x:auto;
   overflow-y:hidden;
@@ -1032,7 +1033,7 @@ body.viewer-open{overflow:hidden}
 .spec-kv small{display:block;color:var(--muted);font-size:10.5px;font-weight:800}
 .spec-kv strong{color:var(--white);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .spec-kv.wide{grid-column:1/-1}
-.spec-desc{margin:0;font-size:12px;line-height:1.5;color:var(--text-sub)}
+.spec-desc{margin:0;font-size:12px;line-height:1.5;color:var(--text-sub);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .spec-card{min-width:0}
 .spec-wa{
   display:flex;align-items:center;justify-content:center;gap:6px;
@@ -2847,6 +2848,8 @@ function renderSpecShowcase(list){
   if(!list.some(u => String(u.id) === String(activeSpecId))) activeSpecId = list[0].id;
   strip.innerHTML = list.map(u => specThumbHtml(u, String(u.id) === String(activeSpecId))).join('');
   paintSpecCard(list, activeSpecId);
+  /* لو الصور على قد الشريط نوسّطهم، ولو أكتر من الشريط نرجع للبداية عشان السكرول يشتغل صح */
+  strip.style.justifyContent = strip.scrollWidth > strip.clientWidth + 2 ? 'flex-start' : 'center';
   strip.onmouseover = e => { const b = e.target.closest('[data-spec-id]'); if(b) paintSpecCard(list, b.dataset.specId); };
   strip.onclick = e => { const b = e.target.closest('[data-spec-id]'); if(b) paintSpecCard(list, b.dataset.specId); };
   strip.onfocusin = e => { const b = e.target.closest('[data-spec-id]'); if(b) paintSpecCard(list, b.dataset.specId); };
