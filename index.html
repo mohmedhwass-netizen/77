@@ -2110,6 +2110,9 @@ function unitToAdShape(u){
   };
 }
 
+/* رقم التواصل الثابت اللي بيطلع في كل إعلان — رقم المالك بيفضل زي ما هو على الكارت وزرار الواتساب */
+const AD_CONTACT_NUMBER = '01515190996';
+
 function buildAd(u, mode='short'){
   const shape = unitToAdShape(u);
   const areaTxt = shape.area ? `${shape.area} م²` : '';
@@ -2124,7 +2127,7 @@ function buildAd(u, mode='short'){
 
   const shortAd = [
     `⚡ لقطة في ${shape.location || 'نور'}: ${shape.type} ${areaTxt}${shape.description ? ` — ${shape.description}` : ''}${keyStats ? ` (${keyStats})` : ''}${shape.savingHighlight ? ` — ${shape.savingHighlight}!` : ''}`,
-    shape.owner ? `📲 الحقها قبل ما تطير: ${shape.owner}` : ''
+    `📲 الحقها قبل ما تطير: ${AD_CONTACT_NUMBER}`
   ].filter(Boolean).join('\n');
 
   const detailBullets = [
@@ -2142,9 +2145,7 @@ function buildAd(u, mode='short'){
       ? `الفرصة هنا واضحة وصريحة: ${shape.savingHighlight} مقارنة بالسوق، واللي بيسبق في الحاجات دي بياخد ميزة مش بتتكرر.`
       : `فرصة حقيقية في ${shape.location || 'مدينة نور'} للي بيدور على خطوة محسوبة صح قبل ما الأسعار تتحرك.`,
     detailBullets ? `تفاصيل الشقة:\n${detailBullets}` : '',
-    shape.owner
-      ? `🔥 متستناش الفرصة تروح لغيرك — كلّمنا فوراً على: ${shape.owner}`
-      : `🔥 تواصل فوراً قبل ما الفرصة تروح لغيرك!`
+    `🔥 متستناش الفرصة تروح لغيرك — كلّمنا فوراً على: ${AD_CONTACT_NUMBER}`
   ].filter(Boolean).join('\n\n');
 
   return mode === 'long' ? longAd : shortAd;
@@ -3104,3 +3105,4 @@ bootUnits();
 </script>
 </body>
 </html>
+
