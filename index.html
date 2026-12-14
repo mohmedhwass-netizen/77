@@ -1415,10 +1415,17 @@ body.viewer-open{overflow:hidden}
 @keyframes hero3dFloatA{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(-2deg)}}
 @keyframes hero3dFloatB{0%,100%{transform:translateY(0) rotate(2.5deg)}50%{transform:translateY(7px) rotate(1.5deg)}}
 @media(max-width:768px){
-  .hero3d{height:clamp(300px,84vw,400px);border-radius:18px}
-  .hero3d-title-wrap{top:5%}
-  .hero3d-node{width:70px;height:84px}
-  .hero3d-node svg{width:26px;height:26px}
+  .hero3d{height:clamp(380px,104vw,500px);border-radius:18px}
+  .hero3d-title-wrap{top:6%}
+  .hero3d-word{font-size:clamp(2.9rem,13.5vw,4.4rem)}
+  .hero3d-kicker{font-size:10.5px}
+  .hero3d-node{width:74px;height:88px}
+  .hero3d-node svg{width:28px;height:28px}
+}
+@media(max-width:680px){
+  .filters{grid-template-columns:1fr}
+  .filters .search-col{grid-column:auto}
+  .fv-add{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
   .hero3d-sky,.hero3d-rays,.hero3d-node,.hero3d-title-wrap,.hero3d-skyline{animation:none}
