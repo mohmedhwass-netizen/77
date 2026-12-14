@@ -4301,6 +4301,11 @@ async function openUnifiedCodeDialog(errorText){
       location.reload();
       return;
     }
+    /* 409 = الكود اتصرف قبل كده على جهاز تاني */
+    if(res.status === 409){
+      await openUnifiedCodeDialog('الكود ده مستخدم على جهاز تاني.');
+      return;
+    }
   }catch(_){}
 
   /* كود مشاهدة */
