@@ -2126,6 +2126,16 @@ const fmtAr = n => (typeof n === 'number' && !Number.isNaN(n) ? n.toLocaleString
 
 /* Ad text follows the wording Mohamed wrote for parsePropertyText / buildAdsFromRawText.
    Units are already structured, so we build the same shape the parser returns instead of re-parsing text. */
+
+/* الإعلان بيطلع برقم التواصل الثابت، فأي رقم مالك مكتوب جوه نص الوصف بيتحوّل لنفس الرقم قبل ما يظهر في الإعلان */
+function adPhoneScrub(text, owner){
+  let t = String(text || '');
+  const ownerDigits = String(owner || '').replace(/\D/g, '');
+  if(ownerDigits.length >= 9) t = t.split(ownerDigits).join(AD_CONTACT_NUMBER);
+  t = t.replace(/\+\d[\d\s-]{6,}\d/g, AD_CONTACT_NUMBER);
+  t = t.replace(/\d{9,}/g, AD_CONTACT_NUMBER);
+  return t;
+}
 function unitToAdShape(u){
   const desc = String(u.description || '').trim();
   return {
@@ -2139,7 +2149,7 @@ function unitToAdShape(u){
     bYear: u.bYear ? Number('20' + String(u.bYear).slice(-2)) : null,
     owner: String(u.owner || '').trim(),
     savingHighlight: '',
-    description: desc.length > 160 ? desc.slice(0, 160).trim() + '…' : desc
+    description: adPhoneScrub(desc.length > 160 ? desc.slice(0, 160).trim() + '…' : desc, u.owner)
   };
 }
 
