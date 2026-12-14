@@ -1528,6 +1528,14 @@ body.filter-mode .cmp-bar{display:none!important}
 </style>
 </head>
 <body>
+<div class="wa-sheet" id="waSheet" hidden>
+  <div class="wa-sheet-back" data-wa-close></div>
+  <div class="wa-sheet-card" role="dialog" aria-modal="true" aria-label="اختار تطبيق واتساب">
+    <button type="button" class="wa-sheet-x" data-wa-close aria-label="إغلاق">×</button>
+    <button type="button" class="wa-sheet-btn on" data-wa-app="normal">واتساب عادي</button>
+    <button type="button" class="wa-sheet-btn" data-wa-app="business">واتساب بيزنس</button>
+  </div>
+</div>
 <div class="ambient-3d-bg" id="ambient3dBg" aria-hidden="true">
   <div class="bg-orb orb-1"></div>
   <div class="bg-orb orb-2"></div>
@@ -1622,14 +1630,6 @@ body.filter-mode .cmp-bar{display:none!important}
   </div>
 </section>
 
-<div class="wa-sheet" id="waSheet" hidden>
-  <div class="wa-sheet-back" data-wa-close></div>
-  <div class="wa-sheet-card" role="dialog" aria-modal="true" aria-label="اختار تطبيق واتساب">
-    <button type="button" class="wa-sheet-x" data-wa-close aria-label="إغلاق">×</button>
-    <button type="button" class="wa-sheet-btn on" data-wa-app="normal">واتساب عادي</button>
-    <button type="button" class="wa-sheet-btn" data-wa-app="business">واتساب بيزنس</button>
-  </div>
-</div>
 
 <section class="hero3d" id="heroBanner" aria-label="NOOR CITY">
   <div class="hero3d-sky"></div>
