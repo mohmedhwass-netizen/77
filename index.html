@@ -3893,10 +3893,10 @@ async function loadPhonesFromServer(){
   phonesServer.online = false;
   return false;
 }
-async function seedPhonesToServer(){
-  const numbers = loadFilterNumbers().map(n => n.phone).filter(Boolean);
-  if(!numbers.length) return false;
-  const res = await phonesCall('/api/phones/seed', { method: 'POST', body: { numbers } });
+async function seedPhonesToServer(numbers){
+  const list = (Array.isArray(numbers) ? numbers : loadFilterNumbers().map(n => n.phone)).map(x => String(x || '').replace(/\D/g, '')).filter(Boolean);
+  if(!list.length) return false;
+  const res = await phonesCall('/api/phones/seed', { method: 'POST', body: { numbers: list } });
   if(res.ok && res.data && res.data.ok){
     try { localStorage.setItem(PHONES_SEEDED_STORE, String(res.data.version || '1')); }catch(_){}
     await loadPhonesFromServer();
@@ -3905,8 +3905,28 @@ async function seedPhonesToServer(){
   return false;
 }
 async function initPhones(){
-  const loaded = await loadPhonesFromServer();
-  if(loaded && phonesServer.count === 0) await seedPhonesToServer();
+  /* بناخد نسخة من الأرقام اللي على الجهاز قبل أي حاجة، عشان ما نضيّعهاش
+     لو السيرفر رجع فاضي (أول مرة) */
+  const localNumbers = loadFilterNumbers().map(n => n.phone).filter(Boolean);
+  const res = await phonesCall('/api/phones');
+  const ok = !!(res.ok && res.data && res.data.ok);
+  if(ok){
+    const serverCount = Number(res.data.count != null ? res.data.count : (res.data.phones || []).length);
+    if(serverCount === 0 && localNumbers.length){
+      if(await seedPhonesToServer(localNumbers)){
+        if(filterMode) renderFilterList();
+        return;
+      }
+      /* السيرفر مقبلش الزرع: بيفضل يعرض اللي على الجهاز بدل ما تبقى فاضية */
+      phonesServer.online = false;
+      if(filterMode) renderFilterList();
+      return;
+    }
+    adoptServerPhones(res.data);
+    if(filterMode) renderFilterList();
+    return;
+  }
+  phonesServer.online = false;
   if(filterMode) renderFilterList();
 }
 async function setPhoneDone(number, done){
