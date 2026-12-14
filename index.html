@@ -4306,6 +4306,11 @@ async function openUnifiedCodeDialog(errorText){
       await openUnifiedCodeDialog('الكود ده مستخدم على جهاز تاني.');
       return;
     }
+    /* 410 = الكود انتهت صلاحيته */
+    if(res.status === 410){
+      await openUnifiedCodeDialog('الكود ده انتهت صلاحيته.');
+      return;
+    }
   }catch(_){}
 
   /* كود مشاهدة */
