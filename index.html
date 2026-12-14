@@ -2670,12 +2670,24 @@ function fitStatValues(root){
 /* ===== عرض ومقارنة الوحدات: شريط الوحدات + كارت التفاصيل (JS من محمد) ===== */
 let selectedSpecId = null;
 
+/* الشريط بيعرض عيّنة عشوائية من كل الوحدات الكاملة على الموقع، مش القائمة المفلترة */
+function specSample(pool, n){
+  const src = (Array.isArray(pool) ? pool : []).slice();
+  for(let i = src.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = src[i]; src[i] = src[j]; src[j] = t;
+  }
+  return src.slice(0, n);
+}
 function renderSpecSection(list){
   const sec = $('specSection');
   const strip = $('specStrip');
   const card = $('specCard');
   const counter = $('specCounter');
   if(!sec || !strip || !card) return;
+
+  const pool = (typeof units !== 'undefined' && Array.isArray(units) ? units : list).filter(u => unitIsComplete(u));
+  list = specSample(pool, 6);
 
   if(!list.length){
     sec.style.display = 'none';
