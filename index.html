@@ -4043,7 +4043,7 @@ let phonesServer = { online: false, count: 0, doneCount: 0, version: '' };
 
 /* الأرقام اللي بنعرف نفتحلها واتساب (كود دولة + باقي الرقم) */
 function filterPhoneOk(digits){
-  return /^(20\d{10}|966\d{9}|971\d{9}|965\d{8}|1\d{10})$/.test(String(digits || ''));
+  return /^(20\d{10}|0\d{10}|966\d{9}|971\d{9}|965\d{8}|1\d{10})$/.test(String(digits || ''));
 }
 function loadFilterNumbers(){
   if(Array.isArray(filterNumbers)) return filterNumbers;
