@@ -2625,8 +2625,8 @@ function carLoop(){
   const gap = Math.min(w / 4.2, 230);
   const N = els.length;
   carState.tilt += (carState.mx - carState.tilt) * .06;
-  const yOff = -(els[0].el.offsetHeight || 420) / 2;
   els.forEach((c, i) => {
+    const yOff = -(c.el.offsetHeight || 420) / 2;
     let off = i - carState.active;
     if(off > N / 2) off -= N;
     if(off < -N / 2) off += N;
