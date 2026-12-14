@@ -1481,6 +1481,10 @@ body.filter-mode .cmp-bar{display:none!important}
 .fv-restore{margin-top:12px;padding:12px;border-radius:13px;border:1px dashed rgba(251,191,36,0.55);background:rgba(251,191,36,0.08)}
 .fv-restore[hidden]{display:none}
 .fv-restore-text{margin:0 0 9px;font-size:12px;font-weight:800;color:#fcd34d;line-height:1.6}
+.build-tag{
+  display:block;margin-top:6px;font-size:10px;font-weight:700;letter-spacing:.5px;
+  color:var(--muted);direction:ltr;unicode-bidi:isolate;opacity:.75;
+}
 .fv-restore-btn{
   width:100%;border:1px solid rgba(251,191,36,0.6);background:#fbbf24;color:#231a02;
   border-radius:11px;padding:10px;font-size:12.5px;font-weight:900;font-family:inherit;cursor:pointer;
@@ -1964,7 +1968,7 @@ body.is-locked .cmp-bar{display:none!important}
     </section>
   </main>
 
-  <footer class="footer"><span>✦</span> حفظ · NOOR CITY · نور سيتي <span>✦</span></footer>
+  <footer class="footer"><span>✦</span> حفظ · NOOR CITY · نور سيتي <span>✦</span><span class="build-tag" id="buildTag"></span></footer>
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -2220,8 +2224,33 @@ let favs = JSON.parse(localStorage.getItem('dwa_favs') || '[]');
 
 /* ---- server storage (D1 through the hafz-chat worker) ---- */
 const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
+/* ===== تنضيف أي service worker أو كاش قديم بيغطي المسار ده ===== */
+(function purgeOldWorkers(){
+  try{
+    const KEY = 'noor_sw_purged';
+    let already = false;
+    try{ already = sessionStorage.getItem(KEY) === '1'; }catch(_){ already = false; }
+    const done = (changed) => {
+      try{ sessionStorage.setItem(KEY, '1'); }catch(_){}
+      if(changed && !already) location.reload();
+    };
+    let changed = false;
+    const clearCaches = () => (window.caches ? caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() => { if(keys.length) changed = true; }) : Promise.resolve());
+    if('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations){
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        const mine = regs.filter(r => {
+          const s = r.scope || '';
+          return s && (location.href.indexOf(s) === 0 || s === location.origin + '/');
+        });
+        return Promise.all(mine.map(r => r.unregister())).then(() => { if(mine.length) changed = true; return clearCaches(); });
+      }).then(() => done(changed)).catch(() => done(false));
+    }else{
+      clearCaches().then(() => done(changed)).catch(() => done(false));
+    }
+  }catch(_){}
+})();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797287638';
+const BUILD_ID = 'b1797287869';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -4654,6 +4683,10 @@ function setFilterMode(on){
   if(filterMode){ renderFilterList(); if(canSeeUnits()) initPhones(); }
 }
 if($('fvRestoreBtn')) $('fvRestoreBtn').onclick = () => { pushBackupDone(); };
+(function showBuild(){
+  const el = document.getElementById('buildTag');
+  if(el) el.textContent = 'build ' + BUILD_ID;
+})();
 if($('fvAdd')){
   $('fvAdd').onclick = async () => {
     const phone = String($('fvPhone').value || '').replace(/\D/g, '');
