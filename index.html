@@ -897,6 +897,9 @@ body.viewer-open{overflow:hidden}
 .unit-stats .ustat.offer .uval{color:var(--mint)}
 .unit-stats .ustat.is-off .uval{color:var(--muted);font-weight:700;font-size:10px}
 .unit-stats .ustat.is-off .uico{opacity:.45;filter:grayscale(.6)}
+.advance-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--input-bg);border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:7px 10px;margin:0 0 9px}
+.advance-lbl{font-size:10.5px;font-weight:800;color:var(--muted)}
+.advance-val{font-size:13.5px;font-weight:800;color:var(--mint);font-variant-numeric:tabular-nums}
 .det-desc{margin:0 0 4px}
 .det-desc b{display:block;color:var(--muted);font-weight:800;font-size:11.5px;margin-bottom:3px}
 .det-desc p{margin:0;color:var(--white);font-weight:600;font-size:11.5px;line-height:1.6;word-break:break-word}
@@ -2548,6 +2551,10 @@ function cardHtml(u, mode){
        <span class="uico">📅</span><span class="ulbl">الحجز</span>
        <span class="uval">${bookYear ? esc(bookYear) : 'غير متاح'}</span>
      </div>
+   </div>
+   <div class="advance-row">
+     <span class="advance-lbl">المقدم</span>
+     <span class="advance-val">${(Number(digitsOnly(u.paid)) && Number(digitsOnly(u.offer))) ? fmt(Number(digitsOnly(u.paid)) + Number(digitsOnly(u.offer))) : 'غير متاح'}</span>
    </div>
 
    ${docs.length ? `
