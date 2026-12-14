@@ -4128,6 +4128,9 @@ function phonesCacheNames(){
 }
 function adoptServerPhones(data){
   if(!data || !Array.isArray(data.phones)) return false;
+  /* نسخة الاسترجاع: مبنكتبش قايمة السيرفر على الجهاز عشان علامات «تم»
+     القديمة اللي محفوظة محلياً ما تتمسحش قبل ما صاحبها يسترجعها */
+  if(RECOVERY_MODE){ phonesServer.online = true; return true; }
   const names = phonesCacheNames();
   const rows = data.phones.map(p => ({
     id: 'p' + String(p.number),
