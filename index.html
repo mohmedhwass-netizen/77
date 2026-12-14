@@ -1512,6 +1512,9 @@ body.filter-mode .cmp-bar{display:none!important}
   color:#fca5a5;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:900;cursor:pointer;font-family:inherit;
 }
 .vc-empty{padding:16px 12px;text-align:center;border-radius:13px;border:1px dashed var(--accent-border);color:var(--muted);font-size:12px;font-weight:800;background:var(--input-bg)}
+.vc-tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:800;color:var(--text-sub);letter-spacing:.5px}
+.vc-row.is-revoked{opacity:.55}
+.vc-row.is-revoked .vc-info b{color:var(--text-sub)}
 
 .fv-add{
   display:grid;grid-template-columns:1.1fr 1fr auto;gap:9px;align-items:end;
@@ -1943,7 +1946,7 @@ body.is-locked .cmp-bar{display:none!important}
 
     <section class="viewer-lock" id="viewerLock" hidden>
       <span class="vl-icon" aria-hidden="true">🔒</span>
-      <p class="vl-title" id="vlTitle">الوحدات محتاجة كود مشاهدة</p>
+      <p class="vl-title" id="vlTitle"></p>
       <button type="button" class="vl-btn" id="viewerCodeBtn">أدخل كود المشاهدة</button>
     </section>
   </main>
@@ -2392,24 +2395,7 @@ async function claimWithCode(rawCode){
   if(res.ok && res.data && res.data.owner_key) return { ok: true, key: res.data.owner_key };
   return { ok: false, message: apiError(res.data, 'الكود مش مقبول. اتأكد منه وجرّب تاني.') };
 }
-async function openOwnerCodeDialog(errorText){
-  const val = await openDialog({
-    title: 'تفعيل الجهاز',
-    message: errorText || 'اكتب كود المالك.',
-    withInput: true,
-    placeholder: 'كود التفعيل',
-    okText: 'تفعيل',
-    cancelText: 'إلغاء'
-  });
-  if(val === null) return;
-  const out = await claimWithCode(val);
-  if(out.ok){
-    saveOwnerKey(out.key);
-    location.reload();
-    return;
-  }
-  await openOwnerCodeDialog(out.message);
-}
+
 
 async function migrateLocalUnits(){
   if(!ownerKey) return;
@@ -4263,7 +4249,7 @@ if($('waSheet')){
   document.addEventListener('keydown', e => { if(e.key === 'Escape') waSheetClose(); });
 }
 if($('viewerCodeBtn')){
-  $('viewerCodeBtn').onclick = () => openViewerCodeDialog();
+  $('viewerCodeBtn').onclick = () => openUnifiedCodeDialog();
 }
 
 /* ضغط طويل (600ms) على عنوان NOOR CITY بيفتح خانة كود المالك — من غير أي زرار ظاهر */
@@ -4273,7 +4259,7 @@ if($('viewerCodeBtn')){
   let timer = null;
   const start = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => { timer = null; openOwnerCodeDialog(); }, 600);
+    timer = setTimeout(() => { timer = null; openUnifiedCodeDialog(); }, 600);
   };
   const cancel = () => { if(timer){ clearTimeout(timer); timer = null; } };
   titleEl.addEventListener('pointerdown', start);
@@ -4303,24 +4289,48 @@ async function checkViewerCode(rawCode){
     return { ok: false, message: 'مش قادر أوصل للسيرفر دلوقتي.' };
   }
 }
-async function openViewerCodeDialog(errorText){
+/* ===== مدخل واحد: كود المالك أو كود المشاهدة في نفس الخانة ===== */
+const DEVICE_KEY_RE = /^[0-9a-fA-F]{64}$/;
+async function openUnifiedCodeDialog(errorText){
   const val = await openDialog({
-    title: 'كود المشاهدة',
-    message: errorText || 'اكتب كود المشاهدة.',
+    title: 'كود',
+    message: errorText || 'اكتب كود المالك أو كود المشاهدة.',
     withInput: true,
-    placeholder: 'كود المشاهدة',
+    placeholder: 'الكود',
     okText: 'دخول',
     cancelText: 'إلغاء'
   });
   if(val === null) return;
-  const out = await checkViewerCode(val);
+  const code = String(val || '').trim();
+  if(!code){ await openUnifiedCodeDialog('اكتب الكود الأول.'); return; }
+
+  /* مفتاح جهاز كامل (64 حرف) بيتخزن على طول من غير أي طلب */
+  if(DEVICE_KEY_RE.test(code)){
+    saveOwnerKey(code.toLowerCase());
+    setReadOnlyUI();
+    location.reload();
+    return;
+  }
+
+  /* كود مالك */
+  try{
+    const res = await apiCall('/api/owner/claim', { method: 'POST', body: { code } });
+    if(res.ok && res.data && res.data.owner_key){
+      saveOwnerKey(res.data.owner_key);
+      location.reload();
+      return;
+    }
+  }catch(_){}
+
+  /* كود مشاهدة */
+  const out = await checkViewerCode(code);
   if(out.ok){
-    viewerCode = String(val).trim();
+    viewerCode = code;
     try{ localStorage.setItem(VIEWER_CODE_STORE, viewerCode); }catch(_){}
     location.reload();
     return;
   }
-  await openViewerCodeDialog(out.message);
+  await openUnifiedCodeDialog(out.message);
 }
 
 /* أيقونة صغيرة في الركن بتفتح نفس خانة الكود */
@@ -4336,7 +4346,7 @@ async function openViewerCodeDialog(errorText){
       openDialog({ title: 'كود المشاهدة', message: 'الكود مفعّل على الجهاز ده بالفعل.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
       return;
     }
-    openViewerCodeDialog();
+    openUnifiedCodeDialog();
   };
 })();
 
@@ -4380,18 +4390,22 @@ function vcRenderList(rows){
     return;
   }
   box.innerHTML = rows.map(c => {
-    const label = c.label || c.name || 'بدون اسم';
-    const uses = (c.uses != null ? c.uses : (c.use_count != null ? c.use_count : null));
-    const last = vcFmtWhen(c.last_used || c.last_used_at || c.lastUsed);
-    const exp = vcFmtWhen(c.expires_at || c.expires || c.expiresAt);
-    const parts = [];
-    if(uses != null) parts.push('اتفتح ' + uses + ' مرة');
+    const tag = String(c.code_tag || '');
+    const label = c.label || 'بدون اسم';
+    const revoked = Number(c.revoked) === 1 || c.revoked === true;
+    const uses = (c.uses != null ? Number(c.uses) : 0);
+    const last = vcFmtWhen(c.last_used_at);
+    const exp = vcFmtWhen(c.expires_at);
+    const parts = ['اتفتح ' + uses + ' مرة'];
     if(last) parts.push('آخر استخدام ' + last);
     if(exp) parts.push('لحد ' + exp);
-    return '<div class="vc-row">'
-      + '<div class="vc-info"><b>' + esc(label) + '</b><span class="vc-meta">' + esc(parts.join(' · ') || 'لسه متفتحش') + '</span></div>'
-      + '<button type="button" class="vc-rev" data-vc-rev="' + esc(String(vcRowKey(c))) + '">إلغاء</button>'
-      + '</div>';
+    if(revoked) parts.push('ملغي');
+    const revBtn = revoked ? '' : '<button type="button" class="vc-rev" data-vc-rev="' + esc(tag) + '">إلغاء</button>';
+    return '<div class="vc-row' + (revoked ? ' is-revoked' : '') + '">'
+      + '<div class="vc-info"><b>' + esc(label) + '</b>'
+      + '<span class="vc-meta">' + esc(parts.join(' · ')) + '</span>'
+      + (tag ? '<span class="vc-tag" dir="ltr">' + esc(tag) + '</span>' : '')
+      + '</div>' + revBtn + '</div>';
   }).join('');
   box.querySelectorAll('[data-vc-rev]').forEach(btn => { btn.onclick = () => vcRevoke(btn.dataset.vcRev); });
 }
@@ -4446,7 +4460,7 @@ async function vcRevoke(key){
     const res = await fetch(API_BASE + VC_ENDPOINT + '/revoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Owner-Key': ownerKey },
-      body: JSON.stringify({ code: key }),
+      body: JSON.stringify({ tag: key }),
       cache: 'no-store'
     });
     if(!res.ok){
