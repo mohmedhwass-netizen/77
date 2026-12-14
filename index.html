@@ -1423,6 +1423,80 @@ body.viewer-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .hero3d-sky,.hero3d-rays,.hero3d-node,.hero3d-title-wrap,.hero3d-skyline{animation:none}
 }
+
+/* ===== فلترة: أرقام الملاك وواتساب ===== */
+body.filter-mode .hero3d,
+body.filter-mode .filters-wrap,
+body.filter-mode .quick-add-banner,
+body.filter-mode .statsline,
+body.filter-mode .units-grid,
+body.filter-mode .spec-section,
+body.filter-mode .cmp-bar{display:none!important}
+
+.filter-view{
+  margin:14px 0 24px;
+  padding:16px 18px;
+  border-radius:18px;
+  background:var(--filter-bg);
+  border:1px solid rgba(148,163,184,0.22);
+  box-shadow:0 14px 32px rgba(0,0,0,0.6);
+}
+.fv-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.fv-head h2{margin:0;font-size:17px;font-weight:900;color:var(--white)}
+.fv-head span{font-size:12px;font-weight:800;color:var(--muted)}
+.fv-list{display:flex;flex-direction:column;gap:9px}
+.fv-empty{
+  padding:18px 12px;text-align:center;border-radius:14px;
+  border:1px dashed var(--accent-border);color:var(--muted);
+  font-size:12.5px;font-weight:700;background:var(--input-bg);
+}
+.fv-row{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 12px;border-radius:14px;
+  background:var(--card-bg);border:1px solid rgba(148,163,184,0.18);
+}
+.fv-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.fv-info b{font-size:13px;font-weight:900;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-info span{font-size:12px;font-weight:800;color:var(--text-sub);direction:ltr;unicode-bidi:isolate}
+.fv-wa{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 13px;border-radius:11px;text-decoration:none;
+  background:#10b981;color:#031b11;font-size:12.5px;font-weight:900;
+  box-shadow:0 6px 16px rgba(16,185,129,0.28);flex:0 0 auto;
+}
+.fv-done{
+  width:38px;height:38px;flex:0 0 auto;border-radius:11px;cursor:pointer;
+  border:1px solid var(--accent-border);background:var(--accent-soft);
+  color:var(--accent);font-size:15px;font-weight:900;line-height:1;
+  display:grid;place-items:center;font-family:inherit;
+}
+.fv-done:hover{background:var(--accent);color:#04121a}
+.fv-wa.is-off{background:var(--input-bg);color:var(--muted);box-shadow:none;font-size:11px;padding:9px 10px}
+.fv-add{
+  display:grid;grid-template-columns:1.1fr 1fr auto;gap:9px;align-items:end;
+  margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,0.16);
+}
+.fv-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fv-field label{font-size:11.5px;font-weight:800;color:var(--text-sub)}
+.fv-field input{
+  width:100%;padding:10px 12px;border-radius:11px;
+  border:1px solid rgba(148,163,184,0.24);background:var(--input-bg);
+  color:var(--white);font-family:inherit;font-size:12.5px;font-weight:700;
+}
+.fv-field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.fv-add-btn{
+  padding:11px 16px;border-radius:11px;cursor:pointer;
+  border:0;background:var(--btn-grad);color:var(--btn-text);
+  font-family:inherit;font-size:12.5px;font-weight:900;white-space:nowrap;
+}
+@media(max-width:640px){
+  .filter-view{padding:13px 13px;border-radius:16px}
+  .fv-add{grid-template-columns:1fr 1fr}
+  .fv-add-btn{grid-column:1/-1}
+  .fv-row{flex-wrap:wrap}
+  .fv-info{flex:1 1 100%}
+  .fv-wa{flex:1}
+}
 </style>
 <style id="base-preflight">
 *, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.hidden{display:none}
@@ -1488,6 +1562,7 @@ body.viewer-open{overflow:hidden}
     <nav class="nav">
       <button type="button" class="active" id="homeTab">🏠 الرئيسية</button>
       <button type="button" id="favTab">♡ المفضلة</button>
+      <button type="button" id="filterTab">📞 فلترة</button>
       <button type="button" class="add active" id="openAdd">⊕ أضف وحدة</button>
     </nav>
     <div class="top-left-group">
@@ -1500,6 +1575,27 @@ body.viewer-open{overflow:hidden}
       </div>
     </div>
   </header>
+
+<section class="filter-view" id="filterView" aria-label="فلترة" hidden>
+  <div class="fv-head">
+    <h2>فلترة</h2>
+    <span id="fvCount">0 رقم</span>
+  </div>
+
+  <div class="fv-list" id="fvList"></div>
+
+  <div class="fv-add">
+    <div class="fv-field">
+      <label for="fvPhone">رقم المالك (واتساب)</label>
+      <input id="fvPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+    </div>
+    <div class="fv-field">
+      <label for="fvName">اسم (اختياري)</label>
+      <input id="fvName" type="text" autocomplete="off" placeholder="اسم المالك">
+    </div>
+    <button type="button" class="fv-add-btn" id="fvAdd">＋ ضيف رقم</button>
+  </div>
+</section>
 
 <section class="hero3d" id="heroBanner" aria-label="NOOR CITY">
   <div class="hero3d-sky"></div>
@@ -3584,16 +3680,224 @@ $('clearBtn').onclick = () => {
 };
 $('homeTab').onclick = () => {
   onlyFav = false;
+  setFilterMode(false);
   $('homeTab').classList.add('active');
   $('favTab').classList.remove('active');
   render();
 };
 $('favTab').onclick = () => {
   onlyFav = true;
+  setFilterMode(false);
   $('favTab').classList.add('active');
   $('homeTab').classList.remove('active');
   render();
 };
+
+/* ===== فلترة: أرقام الملاك + رسائل الواتساب ===== */
+/* الرسائل الثلاثة اللي بتتبعت واتساب — عدّلها من هنا */
+const FILTER_MESSAGES = [
+  `مساء النور يا فندم، تحياتي لحضرتك.
+كنت بتواصل مع حضرتك بخصوص وحدتك بمدينة نور، حابب أعرف لو لسه متاحة للعرض أو البيع، ولو أمكن تفاصيلها السريعة.`,
+  `مساء الخير يا فندم، يا رب تكون بخير.
+كنت بسأل حضرتك بخصوص الوحدة اللي في مدينة نور، هل لسه متاحة للبيع ولا تم التصرف فيها؟`,
+  `مساء الخير يا فندم، أرجو أن تكون حضرتك بخير. كنت حابب أستفسر بخصوص وحدة حضرتك في مدينة نور، هل ما زالت متاحة للبيع في الوقت الحالي؟`
+];
+
+/* أرقام الملاك — عدّلها من هنا، أو ضيف من الشاشة نفسها */
+const FILTER_NUMBERS_SEED = [
+  '201024023667',
+  '201001019203',
+  '201012936880',
+  '201224407594',
+  '971501350058',
+  '201021788012',
+  '201000118666',
+  '966508651661',
+  '201023456683',
+  '201068851827',
+  '201224532339',
+  '201001002772',
+  '201277775619',
+  '201005454548',
+  '201273659323',
+  '201002217011',
+  '201093038961',
+  '201006110848',
+  '201090883007',
+  '201115999256',
+  '201000705094',
+  '201011806236',
+  '201015451850',
+  '201013372015',
+  '201100174437',
+  '201276666838',
+  '201004343943',
+  '201153221111',
+  '201220028894',
+  '201006033105',
+  '201111154554',
+  '201008842920',
+  '120674214',
+  '201050505551',
+  '201204055845',
+  '201223238152',
+  '201221664965',
+  '201009743333',
+  '201276779993',
+  '201007863949',
+  '966544967823',
+  '201066650509',
+  '201223960152',
+  '201226050320',
+  '201001577758',
+  '201030193264',
+  '201005011853',
+  '201009510987',
+  '201005756618',
+  '201288381159',
+  '201276231255',
+  '201142920509',
+  '201227718277',
+  '201220420964',
+  '201222163184',
+  '201005022076',
+  '201002011001',
+  '201003409626',
+  '201141300499',
+  '201022300085',
+  '201147402222',
+  '201223109346',
+  '201550065953',
+  '201068350721',
+  '201122022222',
+  '201111000726',
+  '201000193522',
+  '201066069809',
+  '201279482074',
+  '201550453215',
+  '201274848817',
+  '201110128255',
+  '201282966045',
+  '201014974473',
+  '201003800843',
+  '971526933713',
+  '201223105451',
+  '201148586773',
+  '14372445813',
+  '201227388336',
+  '201224900940',
+  '971504561902',
+  '201000440202',
+  '201225823500',
+  '201001542848',
+  '96555824491',
+  '201229757978',
+  '201554885566',
+  '966541809330'
+];
+
+const FILTER_STORE = 'noor_filter_numbers';
+let filterNumbers = null;
+let lastFilterMsg = -1;
+let filterMode = false;
+
+/* الأرقام اللي بنعرف نفتحلها واتساب (كود دولة + باقي الرقم) */
+function filterPhoneOk(digits){
+  return /^(20\d{10}|966\d{9}|971\d{9}|965\d{8}|1\d{10})$/.test(String(digits || ''));
+}
+function loadFilterNumbers(){
+  if(Array.isArray(filterNumbers)) return filterNumbers;
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(FILTER_STORE) || 'null'); }catch(_){ stored = null; }
+  const base = Array.isArray(stored) ? stored : FILTER_NUMBERS_SEED.map((phone, i) => ({ id: 'n' + (i + 1), name: '', phone: String(phone), done: false }));
+  filterNumbers = base.map((n, i) => ({
+    id: String(n.id || ('n' + (i + 1))),
+    name: String(n.name || ''),
+    phone: String(n.phone || '').replace(/\D/g, ''),
+    done: !!n.done
+  })).filter(n => n.phone);
+  return filterNumbers;
+}
+function saveFilterNumbers(){
+  try { localStorage.setItem(FILTER_STORE, JSON.stringify(loadFilterNumbers())); }catch(_){}
+}
+/* رسالة عشوائية، ومن غير ما تتكرر مرتين ورا بعض */
+function pickFilterMessage(){
+  const n = FILTER_MESSAGES.length;
+  if(!n) return '';
+  if(n === 1) return FILTER_MESSAGES[0];
+  let i = Math.floor(Math.random() * n);
+  if(i === lastFilterMsg) i = (i + 1) % n;
+  lastFilterMsg = i;
+  return FILTER_MESSAGES[i];
+}
+function filterWaHref(phone){
+  return waLink(phone) + '?text=' + encodeURIComponent(pickFilterMessage());
+}
+function renderFilterList(){
+  const list = $('fvList'), counter = $('fvCount');
+  if(!list) return;
+  const all = loadFilterNumbers();
+  const left = all.filter(n => !n.done);
+  if(counter) counter.textContent = left.length + ' باقي من ' + all.length;
+  if(!left.length){
+    list.innerHTML = '<div class="fv-empty">' + (all.length ? 'خلصت كل الأرقام ✅' : 'مفيش أرقام لسه. ضيف أول رقم من تحت.') + '</div>';
+    return;
+  }
+  list.innerHTML = left.map(n => {
+    const linkable = filterPhoneOk(n.phone);
+    const name = n.name ? `<b>${esc(n.name)}</b>` : '';
+    const wa = linkable
+      ? `<a class="fv-wa" data-phone="${esc(n.phone)}" href="#" target="_blank" rel="noopener" aria-label="واتساب ${esc(n.phone)}" title="واتساب">💬</a>`
+      : `<span class="fv-wa is-off" title="رقم غير مكتمل" aria-label="رقم غير مكتمل">💬 غير مكتمل</span>`;
+    return `<div class="fv-row">`
+      + `<div class="fv-info">${name}<span dir="ltr">${esc(n.phone)}</span></div>`
+      + wa
+      + `<button type="button" class="fv-done" data-fv-done="${esc(n.id)}" title="خلصت منه — شيله من القائمة" aria-label="خلصت منه">✓</button>`
+      + `</div>`;
+  }).join('');
+
+  list.querySelectorAll('.fv-wa[data-phone]').forEach(a => {
+    const setHref = () => { a.setAttribute('href', filterWaHref(a.dataset.phone)); };
+    a.addEventListener('pointerdown', setHref);
+    a.addEventListener('focus', setHref);
+    setHref();
+  });
+  list.querySelectorAll('[data-fv-done]').forEach(btn => {
+    btn.onclick = () => {
+      filterNumbers = loadFilterNumbers().map(n => n.id === btn.dataset.fvDone ? Object.assign({}, n, { done: true }) : n);
+      saveFilterNumbers();
+      renderFilterList();
+    };
+  });
+}
+function setFilterMode(on){
+  filterMode = !!on;
+  document.body.classList.toggle('filter-mode', filterMode);
+  const view = $('filterView');
+  if(view) view.hidden = !filterMode;
+  const home = $('homeTab'), fav = $('favTab'), ft = $('filterTab');
+  if(home) home.classList.toggle('active', !filterMode && !onlyFav);
+  if(fav) fav.classList.toggle('active', !filterMode && onlyFav);
+  if(ft) ft.classList.toggle('active', filterMode);
+  if(filterMode) renderFilterList();
+}
+if($('fvAdd')){
+  $('fvAdd').onclick = () => {
+    const phone = String($('fvPhone').value || '').replace(/\D/g, '');
+    const name = String($('fvName').value || '').trim();
+    if(!phone) return;
+    filterNumbers = loadFilterNumbers();
+    if(filterNumbers.some(n => n.phone === phone)){ $('fvPhone').value = ''; $('fvName').value = ''; return; }
+    filterNumbers.push({ id: 'n' + Date.now(), name, phone, done: false });
+    saveFilterNumbers();
+    $('fvPhone').value = ''; $('fvName').value = '';
+    renderFilterList();
+  };
+}
+if($('filterTab')){
+  $('filterTab').onclick = () => setFilterMode(true);
+}
 
 document.addEventListener('mousemove', e => {
   const nx = (e.clientX / window.innerWidth - 0.5) * 2;
