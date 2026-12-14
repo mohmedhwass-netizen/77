@@ -2495,7 +2495,7 @@ function render(){
 }
 
 function openModal(id = null){
-  if(readOnly){
+  if(readOnly && id){
     openDialog({ title: 'قراءة فقط', message: 'الجهاز ده مش مفعّل للتعديل. افتح لينك التفعيل اللي وصلك عشان تقدر تضيف وتعدل.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
     return;
   }
