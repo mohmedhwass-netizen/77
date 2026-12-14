@@ -949,106 +949,6 @@ body.viewer-open{overflow:hidden}
 .cmp-table tbody td{color:var(--white);font-weight:800;font-variant-numeric:tabular-nums}
 .cmp-note{max-width:860px;margin:10px auto 0;color:var(--muted);font-size:11px;font-weight:700;text-align:center}
 
-/* ===== شريط المقارنة السريعة + بطاقة المواصفات ===== */
-.spec-showcase{
-  display:grid;
-  grid-template-columns:1.25fr 0.95fr;
-  gap:16px;
-  align-items:center;
-  margin:14px 0 18px;
-  padding:16px;
-  border-radius:18px;
-  background:var(--panel);
-  border:1px solid var(--accent-border);
-  box-shadow:0 14px 32px rgba(0,0,0,0.55);
-}
-.spec-showcase[hidden]{display:none}
-.spec-strip-wrap{min-width:0}
-.spec-strip{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:14px 10px;
-  overflow-x:auto;
-  overflow-y:hidden;
-  scrollbar-width:thin;
-}
-.spec-thumb{
-  position:relative;
-  flex:0 0 132px;
-  height:168px;
-  border-radius:14px;
-  overflow:hidden;
-  border:1.5px solid rgba(148,163,184,0.35);
-  background:var(--panel2);
-  margin-inline-start:-24px;
-  transform:rotate(-3deg) translateY(4px);
-  transition:transform .28s ease, border-color .28s ease, box-shadow .28s ease, z-index .2s;
-  cursor:pointer;
-  padding:0;
-}
-.spec-thumb:first-child{margin-inline-start:0}
-.spec-thumb:nth-child(even){transform:rotate(2.5deg) translateY(-4px)}
-.spec-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.spec-thumb.no-photo{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  background:linear-gradient(150deg,var(--panel2) 0%,var(--input-bg) 100%);
-  color:var(--accent);
-}
-.spec-thumb.no-photo .sp-ico{font-size:30px;line-height:1}
-.spec-thumb.no-photo .sp-type{font-size:12.5px;font-weight:900;color:var(--white)}
-.spec-thumb.no-photo .sp-area{font-size:11px;font-weight:800;color:var(--muted)}
-.spec-thumb-cap{
-  position:absolute;inset-inline:0;bottom:0;
-  padding:6px 8px;
-  background:linear-gradient(transparent, rgba(3,8,15,0.9));
-  font-size:11px;font-weight:800;color:var(--white);text-align:right;
-}
-.spec-thumb:hover,
-.spec-thumb.is-selected{
-  transform:rotate(0deg) translateY(-10px) scale(1.04);
-  border-color:var(--accent);
-  box-shadow:0 16px 30px rgba(0,0,0,0.7), 0 0 18px var(--glow);
-  z-index:10;
-}
-.spec-card{
-  background:var(--panel2);
-  border:1px solid var(--accent-border);
-  border-radius:15px;
-  padding:14px 16px;
-  display:flex;flex-direction:column;gap:10px;
-  transition:opacity .2s ease;
-}
-.spec-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.spec-head b{font-size:14.5px;font-weight:900;color:var(--white)}
-.spec-head span{font-size:11.5px;font-weight:800;color:var(--accent)}
-.spec-grid{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
-}
-.spec-kv{
-  background:var(--input-bg);
-  border:1px solid rgba(148,163,184,0.16);
-  border-radius:10px;padding:8px 10px;
-}
-.spec-kv small{display:block;color:var(--muted);font-size:10.5px;font-weight:800}
-.spec-kv strong{color:var(--white);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
-.spec-kv.wide{grid-column:1/-1}
-.spec-desc{margin:0;font-size:12px;line-height:1.5;color:var(--text-sub);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.spec-card{min-width:0}
-.spec-wa{
-  display:flex;align-items:center;justify-content:center;gap:6px;
-  padding:9px 12px;border-radius:11px;
-  background:var(--btn-grad);color:var(--btn-text);
-  font-weight:900;font-size:13px;text-decoration:none;
-}
-.spec-wa.is-off{background:var(--input-bg);color:var(--muted);cursor:default}
-.spec-empty{padding:18px;text-align:center;color:var(--muted);font-weight:800;font-size:12px}
-@media(max-width:900px){
-  .spec-showcase{grid-template-columns:1fr;padding:12px;gap:12px}
-  .spec-thumb{flex:0 0 118px;height:146px;margin-inline-start:-14px}
-  .spec-card{padding:12px}
-}
-
 .det-desc{margin:0 0 4px}
 .det-desc b{display:block;color:var(--muted);font-weight:800;font-size:11.5px;margin-bottom:3px}
 .det-desc p{margin:0;color:var(--white);font-weight:600;font-size:11.5px;line-height:1.6;word-break:break-word}
@@ -1705,13 +1605,6 @@ body.viewer-open{overflow:hidden}
         <button type="button" class="softbtn" id="clearBtn">مسح الفلاتر ↺</button>
       </div>
     </div>
-
-    <section class="spec-showcase" id="specShowcase" aria-label="مقارنة سريعة وبطاقة المواصفات">
-      <div class="spec-strip-wrap">
-        <div class="spec-strip" id="specStrip"></div>
-      </div>
-      <aside class="spec-card" id="specCard" aria-live="polite"></aside>
-    </section>
 
     <section class="units-grid" id="cards"></section>
   </main>
@@ -2800,69 +2693,6 @@ function fitStatValues(root){
   });
 }
 
-/* ===== المقارنة السريعة: شريط صور مائل + بطاقة مواصفات للوحدة المختارة ===== */
-let activeSpecId = null;
-
-function specAdvance(u){
-  const pd = Number(digitsOnly(u.paid)), of = Number(digitsOnly(u.offer));
-  return (pd && of) ? fmt(pd + of) : 'غير متاح';
-}
-function specThumbHtml(u, selected){
-  const label = `${u.type || 'وحدة'}${Number(u.area) ? ' · ' + fmt(u.area) + ' م²' : ''}`;
-  const photo = Array.isArray(u.photos) ? u.photos.filter(Boolean)[0] : '';
-  const inner = photo
-    ? `<img src="${photo}" alt="${esc(label)}">`
-    : `<span class="sp-ico">🏠</span><span class="sp-type">${esc(u.type || 'وحدة')}</span><span class="sp-area">${Number(u.area) ? fmt(u.area) + ' م²' : 'بدون صورة'}</span>`;
-  const title = `${u.type || 'وحدة'} — مدينة نور${u.q ? ' (' + u.q + ')' : ''}`;
-  const price = Number(u.total) ? fmt(u.total) : '';
-  return `<button type="button" class="spec-thumb${photo ? '' : ' no-photo'}${selected ? ' is-selected' : ''}" data-spec-id="${esc(u.id)}" data-title="${esc(title)}" data-area="${Number(u.area) ? fmt(u.area) : ''}" data-price="${esc(price)}" data-image="${esc(photo)}" aria-label="عرض مواصفات ${esc(label)}" aria-pressed="${selected ? 'true' : 'false'}">${inner}<span class="spec-thumb-cap">${esc(label)}</span></button>`;
-}
-function specCardHtml(u){
-  const cleanPhone = String(u.owner || '').replace(/\D/g, '');
-  const waHref = waLink(cleanPhone);
-  const bookYear = u.bYear ? `20${u.bYear}` : '';
-  const head = `<div class="spec-head"><b>${esc(u.type || 'وحدة')} — مدينة نور${u.q ? ' (' + esc(u.q) + ')' : ''}</b><span>${u.rooms ? esc(u.rooms) + ' غرف' : ''}</span></div>`;
-  const cells = [
-    ['المساحة', Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح', ''],
-    ['المقدم (مدفوع + أوفر)', specAdvance(u), ''],
-    ['الأوفر', Number(u.offer) ? `${fmt(u.offer)} جنيه` : 'غير متاح', ''],
-    ['الإجمالي (التوتل)', Number(u.total) ? `${fmt(u.total)} جنيه` : 'غير متاح', ''],
-    ['الحجز', bookYear || 'غير متاح', ' wide']
-  ].map(r => `<div class="spec-kv${r[2]}"><small>${r[0]}</small><strong>${r[1]}</strong></div>`).join('');
-  const desc = u.description ? `<p class="spec-desc">${esc(u.description)}</p>` : '';
-  const wa = cleanPhone
-    ? `<a class="spec-wa" target="_blank" rel="noopener" href="${waHref}" title="واتساب المالك">💬 استفسار عن الوحدة عبر واتساب</a>`
-    : `<a class="spec-wa is-off" href="https://wa.me/" target="_blank" rel="noopener" title="مفيش رقم مالك متسجل">💬 واتساب المالك — مفيش رقم</a>`;
-  return head + `<div class="spec-grid">${cells}</div>` + desc + wa;
-}
-function paintSpecCard(list, id){
-  const card = $('specCard'), strip = $('specStrip');
-  if(!card) return;
-  const u = list.find(x => String(x.id) === String(id)) || list[0];
-  if(!u) return;
-  activeSpecId = u.id;
-  if(strip) strip.querySelectorAll('.spec-thumb').forEach(el => {
-    const on = String(el.dataset.specId) === String(u.id);
-    el.classList.toggle('is-selected', on);
-    el.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-  card.innerHTML = specCardHtml(u);
-}
-function renderSpecShowcase(list){
-  const wrap = $('specShowcase'), strip = $('specStrip');
-  if(!wrap || !strip) return;
-  if(!list || !list.length){ wrap.hidden = true; return; }
-  wrap.hidden = false;
-  if(!list.some(u => String(u.id) === String(activeSpecId))) activeSpecId = list[0].id;
-  strip.innerHTML = list.map(u => specThumbHtml(u, String(u.id) === String(activeSpecId))).join('');
-  paintSpecCard(list, activeSpecId);
-  /* لو الصور على قد الشريط نوسّطهم، ولو أكتر من الشريط نرجع للبداية عشان السكرول يشتغل صح */
-  strip.style.justifyContent = strip.scrollWidth > strip.clientWidth + 2 ? 'flex-start' : 'center';
-  strip.onmouseover = e => { const b = e.target.closest('[data-spec-id]'); if(b) paintSpecCard(list, b.dataset.specId); };
-  strip.onclick = e => { const b = e.target.closest('[data-spec-id]'); if(b) paintSpecCard(list, b.dataset.specId); };
-  strip.onfocusin = e => { const b = e.target.closest('[data-spec-id]'); if(b) paintSpecCard(list, b.dataset.specId); };
-}
-
 /* ===== المقارنة: اختيار 2-3 وحدات وعرض جدول جانب بعض ===== */
 let compareIds = [];
 try{
@@ -3126,7 +2956,6 @@ function render(){
   $('listTitle').textContent = onlyFav ? 'وحداتي المفضلة' : 'وحدات مدينة نور';
   $('count').textContent = `(${list.length} وحدة)`;
   syncViewToggle();
-  renderSpecShowcase(list);
   if(unitsView === 'grid') renderGrid(list); else renderCarousel(list);
 }
 
