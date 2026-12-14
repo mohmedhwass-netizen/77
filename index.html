@@ -683,13 +683,6 @@ body.is-readonly [data-del]{display:none!important}
 @media(max-width:680px){
   .car-stage{height:600px;perspective:1200px}
   .car-ring .card{--cw:min(240px,62vw)}
-  /* على الموبايل الأرقام بتتقسم 2×2 عشان كل رقم يبان كامل بحجم مقروء */
-  .unit-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .unit-stats .ustat{padding:8px 6px 7px}
-  .unit-stats .ulbl{font-size:10px}
-  .unit-stats .uval{font-size:13px;letter-spacing:0}
-  .unit-stats .ustat.is-off .uval{font-size:12px}
-  .unit-stats .uico{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){ .car-ring .card{transition:none} }
 
@@ -903,6 +896,16 @@ body.viewer-open{overflow:hidden}
 .unit-stats .ustat.offer .uval{color:var(--mint)}
 .unit-stats .ustat.is-off .uval{color:var(--muted);font-weight:700;font-size:10px}
 .unit-stats .ustat.is-off .uico{opacity:.45;filter:grayscale(.6)}
+
+/* على الموبايل الأرقام بتتقسم 2×2 عشان كل رقم يبان كامل بحجم مقروء */
+@media(max-width:680px){
+  .unit-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .unit-stats .ustat{padding:8px 6px 7px}
+  .unit-stats .ulbl{font-size:10px}
+  .unit-stats .uval{font-size:13px;letter-spacing:0}
+  .unit-stats .ustat.is-off .uval{font-size:12px}
+  .unit-stats .uico{font-size:15px}
+}
 .advance-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--input-bg);border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:7px 10px;margin:0 0 9px}
 .advance-lbl{font-size:10.5px;font-weight:800;color:var(--muted)}
 .advance-val{font-size:13.5px;font-weight:800;color:var(--mint);font-variant-numeric:tabular-nums}
