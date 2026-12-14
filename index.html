@@ -4142,29 +4142,57 @@ async function seedPhonesToServer(numbers){
   return false;
 }
 /* رفع علامات «تم» اللي كانت محفوظة على الجهاز قبل ما «تم» يبقى على السيرفر.
-   مرة واحدة لكل جهاز، وبيتخطى الأرقام اللي السيرفر شايفها معمولة خلاص. */
-async function pushLocalDoneMarks(list){
+   بتتحفظ في قائمة انتظار على الجهاز، وبتتحاول مع كل فتحة لحد ما تنجح كلها. */
+const DONE_PENDING_STORE = 'noor_done_pending';
+function loadDonePending(){
   try{
-    if(!list || !list.length) return 0;
+    const raw = JSON.parse(localStorage.getItem(DONE_PENDING_STORE) || '[]');
+    return Array.isArray(raw) ? raw.map(x => String(x || '').replace(/\D/g, '')).filter(Boolean) : [];
+  }catch(_){ return []; }
+}
+function saveDonePending(list){
+  try{ localStorage.setItem(DONE_PENDING_STORE, JSON.stringify(Array.from(new Set(list)))); }catch(_){}
+}
+async function pushPendingDone(){
+  try{
     if(!(ownerKey || viewerCode)) return 0;
-    if(localStorage.getItem('noor_done_push_v1')) return 0;
+    const pending = loadDonePending();
+    if(!pending.length) return 0;
     const serverDone = new Set(loadFilterNumbers().filter(n => n.done).map(n => n.phone));
-    const todo = list.filter(p => !serverDone.has(p));
+    const left = pending.filter(p => !serverDone.has(p));
+    /* اللي السيرفر شايفه معمول خلاص بيتشال من الانتظار */
+    saveDonePending(left);
+    if(!left.length){
+      if(!localStorage.getItem('noor_done_none_note')){
+        try{ localStorage.setItem('noor_done_none_note', '1'); }catch(_){}
+        showNotice('مفيش علامات «تم» محتاجة ترفع — كلها كانت على السيرفر.');
+      }
+      return 0;
+    }
     let pushed = 0;
-    for(let i = 0; i < todo.length; i += 4){
-      const chunk = todo.slice(i, i + 4);
+    const failed = [];
+    for(let i = 0; i < left.length; i += 4){
+      const chunk = left.slice(i, i + 4);
       const res = await Promise.all(chunk.map(num =>
         phonesCall('/api/phones/done', { method: 'POST', body: { number: num, done: true } })
       ));
-      pushed += res.filter(r => r.ok && r.data && r.data.ok).length;
-      const last = res.filter(r => r.ok && r.data && r.data.ok).pop();
-      if(last){
-        if(last.data.version != null) phonesServer.version = String(last.data.version);
-        if(last.data.done_count != null) phonesServer.doneCount = Number(last.data.done_count);
-      }
+      res.forEach((r, idx) => {
+        if(r.ok && r.data && r.data.ok){
+          pushed++;
+          if(r.data.version != null) phonesServer.version = String(r.data.version);
+          if(r.data.done_count != null) phonesServer.doneCount = Number(r.data.done_count);
+        }else{
+          failed.push(chunk[idx]);
+        }
+      });
     }
-    localStorage.setItem('noor_done_push_v1', '1');
-    if(pushed) showNotice('اترجعت ' + pushed + ' علامة «تم» على السيرفر ✓');
+    saveDonePending(failed);
+    if(pushed){
+      showNotice('اترفعت ' + pushed + ' علامة «تم» على السيرفر ✓');
+      await loadPhonesFromServer();
+    }else{
+      showNotice('مقدرتش أرفع العلامات دلوقتي — هحاول تاني أول ما الصفحة تفتح.');
+    }
     return pushed;
   }catch(_){ return 0; }
 }
@@ -4173,19 +4201,25 @@ async function initPhones(){
      لو السيرفر رجع فاضي (أول مرة) */
   const localNumbers = loadFilterNumbers().map(n => n.phone).filter(Boolean);
   const localDone = loadFilterNumbers().filter(n => n.done).map(n => n.phone).filter(Boolean);
+  /* نحفظ علامات الجهاز في قائمة انتظار قبل أي تحديث من السيرفر، عشان ما تضيعش */
+  try{
+    localStorage.removeItem('noor_done_push_v1');
+    if(localDone.length) saveDonePending(loadDonePending().concat(localDone));
+  }catch(_){}
   const res = await phonesCall('/api/phones');
   const ok = !!(res.ok && res.data && res.data.ok);
   if(ok){
     const ver = String(res.data.version != null ? res.data.version : '');
     if(ver && ver === phonesServer.version && Array.isArray(filterNumbers)){
       if(filterMode) renderFilterList();
+      await pushPendingDone();
       return true;
     }
     const serverCount = Number(res.data.count != null ? res.data.count : (res.data.phones || []).length);
     if(serverCount === 0 && localNumbers.length){
       if(await seedPhonesToServer(localNumbers)){
         if(filterMode) renderFilterList();
-        await pushLocalDoneMarks(localDone);
+        await pushPendingDone();
         return;
       }
       /* السيرفر مقبلش الزرع: بيفضل يعرض اللي على الجهاز بدل ما تبقى فاضية */
@@ -4195,7 +4229,7 @@ async function initPhones(){
     }
     adoptServerPhones(res.data);
     if(filterMode) renderFilterList();
-    await pushLocalDoneMarks(localDone);
+    await pushPendingDone();
     return;
   }
   phonesServer.online = false;
