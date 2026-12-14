@@ -2716,7 +2716,7 @@ function generateShortAd(unit) {
     const view = unit.view ? `، ${unit.view}` : '';
     const total = unit.total ? `💰 التوتال: ${Number(unit.total).toLocaleString('en-US')} ج.م` : '';
     const over = unit.over ? `💵 الأوفر: ${Number(unit.over).toLocaleString('en-US')} ج.م` : '';
-    const phone = unit.phone || '01063646091';
+    const phone = unit.phone || AD_CONTACT_NUMBER;
 
     let priceLine = '';
     if (total && over) {
@@ -2760,7 +2760,7 @@ function generateLongAd(unit) {
         .filter(Boolean)
         .join('\n- ');
 
-    const phone = unit.phone || '01063646091';
+    const phone = unit.phone || AD_CONTACT_NUMBER;
 
     const sections = [
         `🔥 فرصة مميزة للبيع في مدينة نور ${zone} 🔥`,
