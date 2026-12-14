@@ -2195,8 +2195,8 @@ function applyAccessGate(state){
     if(title) title.textContent = 'محاولات كتير — جرّب تاني بعد شوية';
     if(btn) btn.hidden = true;
   }else{
-    if(title) title.textContent = 'الوحدات محتاجة كود مشاهدة';
-    if(btn){ btn.hidden = false; btn.textContent = 'أدخل كود المشاهدة'; }
+    /* بدون كود: الصفحة عادية وفاضية، مفيش أي بانل أو رسالة */
+    box.hidden = true;
   }
 }
 let serverEtag = '';
