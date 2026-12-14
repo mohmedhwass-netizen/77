@@ -321,7 +321,6 @@ button{cursor:pointer}
 
 .top-left-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-body.is-readonly .add-tile,
 body.is-readonly [data-edit],
 body.is-readonly [data-del]{display:none!important}
 
@@ -1718,7 +1717,7 @@ function saveOwnerKey(k){
 }
 function setReadOnlyUI(){
   document.body.classList.toggle('is-readonly', readOnly);
-  ['openAdd','quickAddBtn'].forEach(id => { const el = $(id); if(el) el.style.display = readOnly ? 'none' : ''; });
+  ['openAdd','quickAddBtn'].forEach(id => { const el = $(id); if(el) el.style.display = ''; });
 }
 function apiError(body, fallback){
   return (body && body.message) || fallback;
@@ -1831,6 +1830,30 @@ async function migrateLocalUnits(){
   }
   try{ localStorage.setItem(MIGRATED_STORE, '1'); }catch(_){}
   await loadUnitsFromServer();
+}
+
+async function promptForContributorCode(){
+  const code = await openDialog({
+    title: 'كود المساهمة',
+    message: 'الإضافة على الموقع محتاجة كود المساهمة. اكتب الكود اللي معاك عشان الوحدة تتحفظ على السيرفر.',
+    withInput: true,
+    placeholder: 'كود المساهمة',
+    okText: 'تفعيل وحفظ',
+    cancelText: 'إلغاء'
+  });
+  const clean = String(code || '').trim();
+  if(!clean) return false;
+  try{
+    const res = await apiCall('/api/owner/claim', { method: 'POST', body: { code: clean } });
+    if(res.ok && res.data && res.data.owner_key){
+      saveOwnerKey(res.data.owner_key);
+      return true;
+    }
+    await openDialog({ title: 'كود المساهمة', message: apiError(res.data, 'الكود مش مقبول. اتأكد منه وجرّب تاني.'), withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+  }catch(_){
+    await openDialog({ title: 'كود المساهمة', message: 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني بعد شوية.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
+  }
+  return false;
 }
 
 async function saveUnitToServer(unit){
@@ -2516,13 +2539,13 @@ $('modal').onclick = e => { if(e.target === $('modal')) closeModal(); };
 
 $('unitForm').onsubmit = async e => {
   e.preventDefault();
-  if(readOnly){
-    openDialog({ title: 'قراءة فقط', message: 'الجهاز ده مش مفعّل للتعديل. افتح لينك التفعيل اللي وصلك عشان تقدر تضيف وتعدل.', withInput: false, okText: 'تمام', cancelText: 'إغلاق' });
-    return;
-  }
   if(!modalType){
     $('status').textContent = 'من فضلك اختر نوع الوحدة أولاً (شقة / استوديو / فيلا)';
     return;
+  }
+  if(readOnly){
+    const activated = await promptForContributorCode();
+    if(!activated) return;
   }
   const u = {
     id: editingId || String(Date.now()),
