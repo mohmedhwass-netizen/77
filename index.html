@@ -236,6 +236,161 @@
   0%,100%{transform:translate3d(var(--px,0px),var(--py,0px),0) rotateZ(-8deg) rotateY(14deg)}
   50%{transform:translate3d(var(--px,0px),calc(var(--py,0px) - 12px),15px) rotateZ(6deg) rotateY(-10deg)}
 }
+/* قسم العرض المتدرج وبطاقة المواصفات */
+.spec-section{
+  margin:14px 0 20px;
+}
+.spec-sec-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:10px;
+}
+.spec-sec-head h2{
+  margin:0;
+  font-size:16px;
+  font-weight:900;
+  color:var(--white);
+}
+.spec-sec-head span{
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+}
+.spec-strip{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  padding:14px 12px 18px;
+  overflow-x:auto;
+  scrollbar-width:thin;
+}
+.spec-item{
+  position:relative;
+  flex:0 0 138px;
+  height:165px;
+  border-radius:15px;
+  overflow:hidden;
+  border:1.5px solid rgba(148,163,184,0.32);
+  background:var(--panel2);
+  margin-inline-start:-22px;
+  transform:rotate(-3deg) translateY(4px);
+  transition:transform .28s ease, border-color .25s ease, box-shadow .28s ease;
+  padding:0;
+  cursor:pointer;
+}
+.spec-item:first-child{margin-inline-start:0}
+.spec-item:nth-child(even){transform:rotate(2.5deg) translateY(-4px)}
+.spec-item img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+.spec-item-cap{
+  position:absolute;
+  inset-inline:0;
+  bottom:0;
+  padding:18px 8px 6px;
+  background:linear-gradient(transparent, rgba(3,8,15,0.92));
+  color:var(--white);
+  font-size:10.5px;
+  font-weight:800;
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.spec-item:hover,
+.spec-item.is-active{
+  transform:rotate(0deg) translateY(-8px) scale(1.06);
+  border-color:var(--accent);
+  box-shadow:0 16px 32px rgba(0,0,0,0.75), 0 0 20px var(--glow);
+  z-index:12;
+}
+
+/* بطاقة المواصفات */
+.spec-card{
+  background:var(--card-bg);
+  border:1.5px solid var(--accent-border);
+  border-radius:18px;
+  padding:16px;
+  box-shadow:0 16px 36px rgba(0,0,0,0.65), 0 0 20px var(--glow);
+}
+.spec-card-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.spec-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 10px;
+  border-radius:9px;
+  background:rgba(250,204,21,0.14);
+  border:1px solid rgba(250,204,21,0.42);
+  color:#fde047;
+  font-size:11.5px;
+  font-weight:800;
+}
+.spec-title{
+  margin:0;
+  font-size:16px;
+  font-weight:900;
+  color:var(--white);
+}
+.spec-boxes{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+  margin-bottom:12px;
+}
+.spec-box{
+  background:var(--input-bg);
+  border:1px solid rgba(148,163,184,0.2);
+  border-radius:12px;
+  padding:9px 10px;
+  text-align:right;
+}
+.spec-box small{
+  display:block;
+  font-size:11px;
+  font-weight:700;
+  color:var(--muted);
+  margin-bottom:2px;
+}
+.spec-box strong{
+  display:block;
+  font-size:13px;
+  font-weight:900;
+  color:var(--white);
+}
+.spec-wa-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  padding:11px 14px;
+  border-radius:12px;
+  background:#10b981;
+  color:#031b11;
+  font-size:13.5px;
+  font-weight:900;
+  text-decoration:none;
+  box-shadow:0 8px 20px rgba(16,185,129,0.3);
+  transition:filter .2s ease, transform .2s ease;
+}
+.spec-wa-btn:hover{
+  filter:brightness(1.07);
+  transform:translateY(-1px);
+}
+
 @media(max-width:768px){
   .bg-3d-item{opacity:0.16}
   .bg-3d-item.item-tower{width:92px;height:108px;top:14%;left:2%}
@@ -1394,6 +1549,21 @@ body.viewer-open{overflow:hidden}
       </div>
     </div>
 
+<section class="spec-section" id="specSection" aria-label="عرض ومقارنة الوحدات">
+  <div class="spec-sec-head">
+    <h2>عرض ومقارنة الوحدات</h2>
+    <span id="specCounter"></span>
+  </div>
+
+  <div class="spec-strip" id="specStrip"></div>
+
+  <div class="spec-sec-head" style="margin-top:14px">
+    <h2>بطاقة المواصفات (كارت التفاصيل)</h2>
+  </div>
+
+  <article class="spec-card" id="specCard" aria-live="polite"></article>
+</section>
+
     <section class="units-grid" id="cards"></section>
   </main>
 
@@ -2503,6 +2673,122 @@ function fitStatValues(root){
   });
 }
 
+/* ===== عرض ومقارنة الوحدات: شريط الوحدات + كارت التفاصيل (JS من محمد) ===== */
+let selectedSpecId = null;
+
+function renderSpecSection(list){
+  const sec = $('specSection');
+  const strip = $('specStrip');
+  const card = $('specCard');
+  const counter = $('specCounter');
+  if(!sec || !strip || !card) return;
+
+  if(!list.length){
+    sec.style.display = 'none';
+    return;
+  }
+  sec.style.display = '';
+
+  if(!list.some(u => String(u.id) === String(selectedSpecId))){
+    selectedSpecId = list[0].id;
+  }
+
+  strip.innerHTML = list.map((u, idx) => {
+    const photo = (Array.isArray(u.photos) && u.photos[0]) ? u.photos[0] : '';
+    const cap = [
+      u.type,
+      Number(u.area) ? `${fmt(u.area)} م²` : '',
+      u.rooms ? `${u.rooms} غرف` : ''
+    ].filter(Boolean).join(' · ');
+    /* الوحدة اللي من غير صورة: تايل بديل بالاستايل المباشر جوه نفس الـ spec-item */
+    const media = photo
+      ? `<img src="${photo}" alt="${esc(cap)}">`
+      : `<span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:100%;padding-bottom:22px;color:var(--muted);font-weight:800;font-size:11.5px"><span style="font-size:26px;line-height:1">🏠</span>${esc(u.type || 'وحدة')}<span style="font-size:10.5px">${Number(u.area) ? fmt(u.area) + ' م²' : 'بدون صورة'}</span></span>`;
+
+    return `
+      <button type="button"
+        class="spec-item ${String(u.id) === String(selectedSpecId) ? 'is-active' : ''}"
+        data-spec-unit="${esc(u.id)}"
+        data-title="${esc(cap)}"
+        data-area="${esc(u.area || '')}"
+        data-price="${esc(u.total || '')}"
+        data-image="${esc(photo)}"
+        aria-label="${esc(cap)}">
+        ${media}
+        <span class="spec-item-cap">${esc(cap)}</span>
+      </button>
+    `;
+  }).join('');
+
+  function updateSpecCard(unitId){
+    const u = list.find(x => String(x.id) === String(unitId)) || list[0];
+    selectedSpecId = u.id;
+    const idx = list.findIndex(x => String(x.id) === String(u.id));
+    if(counter) counter.textContent = `${idx + 1} / ${list.length}`;
+
+    strip.querySelectorAll('.spec-item').forEach(btn => {
+      btn.classList.toggle('is-active', String(btn.dataset.specUnit) === String(u.id));
+    });
+
+    const cleanPhone = String(u.owner || '').replace(/\D/g, '');
+    const waText = encodeURIComponent(`أهلاً، مهتم بتفاصيل ${u.type}${u.area ? ` ${u.area} م²` : ''} في مدينة نور`);
+    const waHref = cleanPhone
+      ? `${waLink(cleanPhone)}?text=${waText}`
+      : `https://wa.me/?text=${waText}`;
+
+    const bookDate = formatBooking(u);
+
+    card.innerHTML = `
+      <div class="spec-card-top">
+        <span class="spec-badge">★ مميز</span>
+        <h3 class="spec-title">${esc(u.type)} — ${u.q ? `منطقة ${esc(u.q)} ` : ''}(مدينة نور)</h3>
+      </div>
+
+      <div class="spec-boxes">
+        <div class="spec-box">
+          <small>المساحة:</small>
+          <strong>${Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح'}</strong>
+        </div>
+        <div class="spec-box">
+          <small>الغرف:</small>
+          <strong>${u.rooms ? `${esc(u.rooms)} غرف + ريسبشن` : 'غير متاح'}</strong>
+        </div>
+        <div class="spec-box">
+          <small>الحجز:</small>
+          <strong>${bookDate ? esc(bookDate) : 'متاح'}</strong>
+        </div>
+        <div class="spec-box">
+          <small>المدفوع:</small>
+          <strong>${Number(u.paid) ? `${fmt(u.paid)} جنيه` : 'غير متاح'}</strong>
+        </div>
+        <div class="spec-box">
+          <small>الأوفر:</small>
+          <strong>${Number(u.offer) ? `${fmt(u.offer)} جنيه` : 'غير متاح'}</strong>
+        </div>
+        <div class="spec-box">
+          <small>التوتل:</small>
+          <strong>${Number(u.total) ? `${fmt(u.total)} جنيه` : 'غير متاح'}</strong>
+        </div>
+      </div>
+
+      <a class="spec-wa-btn" target="_blank" rel="noopener" href="${waHref}">
+        💬 تواصل مباشر عبر واتساب — طلب التفاصيل
+      </a>
+    `;
+  }
+
+  updateSpecCard(selectedSpecId);
+
+  strip.onmouseover = e => {
+    const btn = e.target.closest('[data-spec-unit]');
+    if(btn) updateSpecCard(btn.dataset.specUnit);
+  };
+  strip.onclick = e => {
+    const btn = e.target.closest('[data-spec-unit]');
+    if(btn) updateSpecCard(btn.dataset.specUnit);
+  };
+}
+
 /* ===== المقارنة: اختيار 2-3 وحدات وعرض جدول جانب بعض ===== */
 let compareIds = [];
 try{
@@ -2766,6 +3052,7 @@ function render(){
   $('listTitle').textContent = onlyFav ? 'وحداتي المفضلة' : 'وحدات مدينة نور';
   $('count').textContent = `(${list.length} وحدة)`;
   syncViewToggle();
+  renderSpecSection(list);
   if(unitsView === 'grid') renderGrid(list); else renderCarousel(list);
 }
 
