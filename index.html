@@ -2338,7 +2338,7 @@ async function loadUnitsFromServer(){
 async function checkOwnerStatus(){
   if(!ownerKey) return false;
   try{
-    const res = await apiCall('/api/owner/status');
+    const res = await apiCall('/api/owner/status', { headers: { 'X-Owner-Key': ownerKey } });
     const valid = !!(res.ok && res.data && res.data.valid);
     if(!valid){
       saveOwnerKey('');
@@ -4251,26 +4251,6 @@ if($('waSheet')){
 if($('viewerCodeBtn')){
   $('viewerCodeBtn').onclick = () => openUnifiedCodeDialog();
 }
-
-/* ضغط طويل (600ms) على عنوان NOOR CITY بيفتح خانة كود المالك — من غير أي زرار ظاهر */
-(function(){
-  const titleEl = document.querySelector('.hero3d-word');
-  if(!titleEl) return;
-  let timer = null;
-  const start = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => { timer = null; openUnifiedCodeDialog(); }, 600);
-  };
-  const cancel = () => { if(timer){ clearTimeout(timer); timer = null; } };
-  titleEl.addEventListener('pointerdown', start);
-  titleEl.addEventListener('pointerup', cancel);
-  titleEl.addEventListener('pointerleave', cancel);
-  titleEl.addEventListener('pointercancel', cancel);
-  titleEl.addEventListener('touchstart', start, { passive: true });
-  titleEl.addEventListener('touchend', cancel);
-  titleEl.addEventListener('touchcancel', cancel);
-  titleEl.addEventListener('contextmenu', e => e.preventDefault());
-})();
 
 /* ===== كود المشاهدة ===== */
 async function checkViewerCode(rawCode){
