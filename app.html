@@ -2285,7 +2285,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797317055800';
+const BUILD_ID = 'b1797317612000';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -3546,8 +3546,12 @@ function renderSpecSection(list){
   const counter = $('specCounter');
   if(!sec || !strip || !card) return;
 
-  const pool = (typeof units !== 'undefined' && Array.isArray(units) ? units : list).filter(u => unitIsComplete(u));
-  list = specSample(pool, 6);
+  /* شريط الصور بيعرض نفس الوحدات اللي ليها كروت تحت بالظبط:
+     نفس الفلتر ونفس التاب (الرئيسية/المفضلة)، فمستحيل وحدة تظهر فوق من غير كارت.
+     وبنفضّل الوحدات اللي ليها صور عشان الشريط يفضل شريط صور. */
+  const pool = Array.isArray(list) ? list.filter(Boolean) : [];
+  const withPhoto = pool.filter(u => Array.isArray(u.photos) && u.photos.length);
+  list = specSample(withPhoto.length ? withPhoto : pool, 6);
 
   if(!list.length){
     sec.style.display = 'none';
