@@ -2273,7 +2273,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797308894';
+const BUILD_ID = 'b1797308945';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2988,8 +2988,7 @@ function adHypeLines(unit){
 
 function adUnitFor(u){
   const desc = String(u.description || '');
-  /* رقم المالك بيتحط في الإعلان على جهاز المالك بس */
-  const ownerNumber = ownerKey ? String(u.owner || '').trim() : '';
+  /* رقم التواصل في الإعلان هو رقم صاحب الموقع دايماً — رقم المالك بيفضل في الكارت بس */
   return {
     type: u.type || '',
     area: Number(digitsOnly(u.area)) || null,
@@ -3001,7 +3000,7 @@ function adUnitFor(u){
     paid: Number(digitsOnly(u.paid)) || null,
     description: desc,
     id: String(u.id || ''),
-    phone: ownerNumber
+    phone: AD_CONTACT_NUMBER
   };
 }
 
