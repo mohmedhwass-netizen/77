@@ -2285,7 +2285,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797311117';
+const BUILD_ID = 'b1797316176645';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -3020,7 +3020,7 @@ function adFinishLine(text){
 
 /* الاستلام — بس لو الوحدة بتقول، ومفيش أي ادعاء استلام من عندنا */
 function adDeliveryLine(text){
-  const m = String(text || '').match(/استلام\s+([^\n.،,]{3,30})/);
+  const m = String(text || '').match(/استلام\s+([^\n.،,·|]{3,30})/);
   if(!m) return '';
   return '📅 الاستلام: ' + m[1].trim();
 }
@@ -3070,6 +3070,7 @@ function adUnitFor(u){
     bookingYear: u.bYear ? '20' + String(u.bYear).slice(-2) : '',
     total: Number(digitsOnly(u.total)) || null,
     paid: Number(digitsOnly(u.paid)) || null,
+    offer: Number(digitsOnly(u.offer)) || 0,
     description: desc,
     id: String(u.id || ''),
     phone: AD_CONTACT_NUMBER
@@ -3104,10 +3105,10 @@ function generateLongAd(unit) {
 
   blocks.push(AD_VIEWING_LINE);
   blocks.push([
-    AD_LOT_LINE,
+    unit.offer ? AD_LOT_LINE : '',
     '🌟 ' + adPick(adFeatureTeasers(unit), seed + '|f'),
     '🌟 ' + adPick(AD_SOFT_CLOSERS, seed + '|s')
-  ].join('\n'));
+  ].filter(Boolean).join('\n'));
   blocks.push(`📞 للتواصل: ${unit.phone || AD_CONTACT_NUMBER}`);
   return blocks.filter(Boolean).join('\n\n').trim();
 }
@@ -3128,7 +3129,7 @@ function generateShortAd(unit) {
     if(paid) money.push(`المدفوع ${paid}`);
     lines.push('💰 ' + money.join(' · '));
   }
-  lines.push(AD_LOT_LINE);
+  if(unit.offer) lines.push(AD_LOT_LINE);
   lines.push(`📞 ${unit.phone || AD_CONTACT_NUMBER}`);
   return lines.filter(Boolean).join('\n').trim();
 }
@@ -3358,7 +3359,9 @@ $('mYearBoxes').onclick = e => {
   updateModalAdPreview();
 };
 
-/* الوحدات اللي بياناتها ناقصة مبتظهرش للزوار: لازم مساحة ومدفوع وأوفر وتوتال ورقم مالك.
+/* الوحدات اللي بياناتها ناقصة مبتظهرش للزوار: لازم مساحة ومدفوع وتوتال ورقم مالك.
+   الأوفر مش شرط: الوحدة اللي مفيش فيها أوفر (بيع بسعر التكلفة مثلاً) بتظهر عادي
+   وبنتكتب مكان الأوفر "مفيش أوفر" — من غير أي رقم من عندنا.
    سنة الحجز لوحدها مش سبب للإخفاء. الوحدات المخفية بتفضل محفوظة على السيرفر
    وبتظهر لصاحب الموقع بس (بمفتاح المساهمة) بشارة "مخفي". */
 function unitIsComplete(u){
@@ -3366,7 +3369,7 @@ function unitIsComplete(u){
     const d = String(v === null || v === undefined ? '' : v).replace(/\D/g, '');
     return d !== '' && Number(d) > 0;
   };
-  return String(u.owner || '').trim() !== '' && has(u.area) && has(u.paid) && has(u.offer) && has(u.total);
+  return String(u.owner || '').trim() !== '' && has(u.area) && has(u.paid) && has(u.total);
 }
 
 let unitsView = 'carousel';
@@ -3447,7 +3450,7 @@ function cardHtml(u, mode){
      </div>
      <div class="ustat offer${Number(u.offer) ? '' : ' is-off'}">
        <span class="uico">🏷️</span><span class="ulbl">الأوفر</span>
-       <span class="uval" data-count="${Number(u.offer) || 0}">${Number(u.offer) ? fmt(u.offer) : 'غير متاح'}</span>
+       <span class="uval" data-count="${Number(u.offer) || 0}">${Number(u.offer) ? fmt(u.offer) : 'مفيش أوفر'}</span>
      </div>
      <div class="ustat${Number(u.total) ? '' : ' is-off'}">
        <span class="uico">💰</span><span class="ulbl">التوتال</span>
@@ -3460,7 +3463,7 @@ function cardHtml(u, mode){
    </div>
    <div class="advance-row">
      <span class="advance-lbl">المقدم</span>
-     <span class="advance-val">${(Number(digitsOnly(u.paid)) && Number(digitsOnly(u.offer))) ? fmt(Number(digitsOnly(u.paid)) + Number(digitsOnly(u.offer))) : 'غير متاح'}</span>
+     <span class="advance-val">${Number(digitsOnly(u.paid)) ? fmt(Number(digitsOnly(u.paid)) + (Number(digitsOnly(u.offer)) || 0)) : 'غير متاح'}</span>
    </div>
 
    ${docs.length ? `
@@ -3625,7 +3628,7 @@ function renderSpecSection(list){
         </div>
         <div class="spec-box">
           <small>الأوفر:</small>
-          <strong>${Number(u.offer) ? `${fmt(u.offer)} جنيه` : 'غير متاح'}</strong>
+          <strong>${Number(u.offer) ? `${fmt(u.offer)} جنيه` : 'مفيش أوفر'}</strong>
         </div>
         <div class="spec-box">
           <small>التوتل:</small>
@@ -3698,11 +3701,11 @@ function openCompare(){
   if(list.length < 2) return;
   const rows = [
     ['المساحة', u => Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح'],
-    ['الأوفر', u => Number(u.offer) ? fmt(u.offer) : 'غير متاح'],
+    ['الأوفر', u => Number(u.offer) ? fmt(u.offer) : 'مفيش أوفر'],
     ['التوتل', u => Number(u.total) ? fmt(u.total) : 'غير متاح'],
     ['المقدم', u => {
-      const pd = Number(digitsOnly(u.paid)), of = Number(digitsOnly(u.offer));
-      return (pd && of) ? fmt(pd + of) : 'غير متاح';
+      const pd = Number(digitsOnly(u.paid)), of = Number(digitsOnly(u.offer)) || 0;
+      return pd ? fmt(pd + of) : 'غير متاح';
     }],
     ['سعر المتر', u => {
       const tt = Number(u.total), ar = Number(u.area);
@@ -3902,13 +3905,13 @@ function render(){
     (!digitsOnly($('fArea').value) || Number(u.area) >= numVal('fArea')) &&
     (!digitsOnly($('fTotal').value) || Number(u.total) <= numVal('fTotal')) &&
     (!digitsOnly($('fPaid').value) || Number(u.paid) >= numVal('fPaid')) &&
-    (!digitsOnly($('fOffer').value) || Number(u.offer) <= numVal('fOffer')) &&
+    (!digitsOnly($('fOffer').value) || (Number(u.offer) || 0) <= numVal('fOffer')) &&
     (!filterYear || u.bYear === filterYear) &&
     (!onlyFav || favs.includes(u.id))
   );
 
   const sort = $('sort').value;
-  if(sort === 'offerAsc') list.sort((a,b) => Number(a.offer) - Number(b.offer));
+  if(sort === 'offerAsc') list.sort((a,b) => (Number(a.offer) || 0) - (Number(b.offer) || 0));
   if(sort === 'totalAsc') list.sort((a,b) => Number(a.total) - Number(b.total));
   if(sort === 'areaDesc') list.sort((a,b) => Number(b.area) - Number(a.area));
 
