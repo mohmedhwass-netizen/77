@@ -2107,7 +2107,7 @@ body.is-locked .cmp-bar{display:none!important}
       <h2 id="dialogTitle" style="margin:0;font-size:18px">إعداد</h2>
       <button type="button" class="close" id="closeDialogBtn" aria-label="إغلاق">×</button>
     </div>
-    <p id="dialogMessage" style="color:var(--text-sub);font-size:13px;line-height:1.6;margin:10px 0"></p>
+    <p id="dialogMessage" style="color:var(--text-sub);font-size:13px;line-height:1.6;margin:10px 0;white-space:pre-wrap"></p>
     <div class="field" id="dialogInputWrap" style="display:none;margin-bottom:12px">
       <input id="dialogInput" type="text" placeholder="">
     </div>
@@ -2273,7 +2273,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797309028';
+const BUILD_ID = 'b1797309087';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
