@@ -2089,7 +2089,7 @@ body.is-locked .cmp-bar{display:none!important}
               <button type="button" class="ad-tab active" id="tabShortAd">إعلان صغير</button>
               <button type="button" class="ad-tab" id="tabLongAd">إعلان كبير مفصّل</button>
             </div>
-            <textarea class="ad-text-out" id="adPreviewText" rows="4" readonly></textarea>
+            <textarea class="ad-text-out" id="adPreviewText" rows="8" readonly></textarea>
           </div>
         </div>
         <div class="formactions"><button class="primary" type="submit">حفظ الوحدة</button><button class="softbtn" type="button" id="cancelModal">إلغاء</button></div>
@@ -2273,7 +2273,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797308555';
+const BUILD_ID = 'b1797308841';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2902,89 +2902,124 @@ const fmtAr = n => (typeof n === 'number' && !Number.isNaN(n) ? n.toLocaleString
 const AD_CONTACT_NUMBER = '01515190996';
 
 /* تحويل الوحدة لشكل الأدفنكشنز اللي بتقرأ منه */
+/* ===== نص الإعلان: من حقول الوحدة بس، ومن غير الأوفر خالص ===== */
+const AD_PROJECT_LINE = '🔥 فرصة مميزة للبيع في مدينة نور – حدائق العاصمة 🔥';
+
+function adNum(v){
+  const n = Number(digitsOnly(v));
+  return Number.isFinite(n) && n > 0 ? n.toLocaleString('en-US') : '';
+}
+
+/* الدور مفيش له حقل مخصص، فبناخده من التفاصيل لو مكتوب فيها */
+function adFloorFrom(text){
+  const t = String(text || '');
+  const m = t.match(/(?:الدور|دور)\s*(الأول|الاول|الثاني|التاني|الثالث|التالت|الرابع|الخامس|السادس|الأرضي|الارضي|البدروم|\d{1,2})/);
+  return m ? `الدور ${m[1]}` : '';
+}
+
+function adViewLines(text){
+  const t = String(text || '');
+  const out = [];
+  if(/بحري\s*صريح|بحرى\s*صريح/.test(t)) out.push('🌊 بحري صريح');
+  else if(/بحري|بحرى/.test(t)) out.push('🌊 إطلالة بحري');
+  if(/فيو\s*وايد\s*جاردن|فيو\s*wide\s*garden/i.test(t)) out.push('🌳 فيو وايد جاردن مميز');
+  else if(/فيو\s*جاردن|جاردن\s*فيو|على\s*الجاردن|حديقة|جاردن/.test(t)) out.push('🌳 فيو جاردن');
+  if(!out.length && /قبلي|قبلى/.test(t)) out.push('🌤️ إطلالة قبلي');
+  return out;
+}
+
+function adStatusLines(text){
+  const t = String(text || '');
+  const done = /مستلمة|مستلمه|جاهزة\s*للسكن|جاهزه\s*للسكن|متشطبة|تشطيب\s*كامل/.test(t);
+  const meters = /عدادات|عداد/.test(t);
+  if(done && meters) return ['✅ مستلمة وجاهزة للسكن / ✅ بالعدادات'];
+  if(done) return ['✅ مستلمة وجاهزة للسكن'];
+  if(meters) return ['✅ بالعدادات'];
+  return [];
+}
+
+function adViewingLine(text){
+  const t = String(text || '');
+  const m = t.match(/[^.\n]*معاينة[^.\n]*/);
+  if(!m) return '';
+  let line = m[0].trim().replace(/^[-•\s]+/, '');
+  if(!/^(المعاينة|معاينة)/.test(line)) line = 'المعاينة ' + line;
+  return '📅 ' + line;
+}
+
 function adUnitFor(u){
+  const desc = String(u.description || '');
+  /* رقم المالك بيتحط في الإعلان على جهاز المالك بس */
+  const ownerNumber = ownerKey ? String(u.owner || '').trim() : '';
   return {
     type: u.type || '',
     area: Number(digitsOnly(u.area)) || null,
+    floor: adFloorFrom(desc),
+    rooms: u.rooms || '',
     zone: u.q || '',
     bookingYear: u.bYear ? '20' + String(u.bYear).slice(-2) : '',
-    view: '',
-    floor: '',
-    rooms: u.rooms || '',
-    baths: '',
-    hasMaster: false,
-    status: '',
     total: Number(digitsOnly(u.total)) || null,
-    over: Number(digitsOnly(u.offer)) || null,
     paid: Number(digitsOnly(u.paid)) || null,
-    phone: ''
+    description: desc,
+    id: String(u.id || ''),
+    phone: ownerNumber
   };
 }
 
-function generateShortAd(unit) {
-    const type = unit.type || 'شقة';
-    const area = unit.area ? `${unit.area}م²` : '';
-    const zone = unit.zone ? `(${unit.zone})` : '';
-    const booking = unit.bookingYear ? `حجز ${unit.bookingYear}` : 'حجز قديم';
-    const view = unit.view ? `، ${unit.view}` : '';
-    const total = unit.total ? `💰 التوتال: ${Number(unit.total).toLocaleString('en-US')} ج.م` : '';
-    const over = unit.over ? `💵 الأوفر: ${Number(unit.over).toLocaleString('en-US')} ج.م` : '';
-    const phone = unit.phone || AD_CONTACT_NUMBER;
-
-    let priceLine = '';
-    if (total && over) {
-        priceLine = `${total} | ${over}`;
-    } else {
-        priceLine = total || over;
-    }
-
-    const adText = `✨ فرصة في مدينة نور ${zone}
-🏡 ${type} ${area} – ${booking}${view}
-${priceLine}
-📞 للتواصل: ${phone}`.trim();
-
-    return adText;
+/* جملة قفل متغيرة من وحدة لوحدة، عشان الإعلانات ماتبقاش نسخة من بعضها */
+const AD_CLOSERS = [
+  '✨ فرصة مميزة للي بيدور على {type} مستلمة بموقع وفيو مميزين في مدينة نور.',
+  '✨ {type} جاهزة للاستلام بموقع حلو وفيو مفتوح — فرصة تستاهل تشوفها.',
+  '✨ موقع مميز واستلام جاهز، دي فرصة حقيقية للي بيدور على {type} في مدينة نور.',
+  '✨ {type} مستلمة وفيو مميز، مناسبة للسكن على طول في مدينة نور.',
+  '✨ لو بتدور على {type} بفيو حلو واستلام جاهز، الفرصة دي ليك في مدينة نور.'
+];
+function adPick(arr, seedText){
+  const t = String(seedText || '');
+  let h = 7;
+  for(let i = 0; i < t.length; i++){ h = (h * 31 + t.charCodeAt(i)) % 100003; }
+  return arr[h % arr.length];
+}
+function adClosing(unit){
+  const type = unit.type || 'شقة';
+  const seed = [unit.id, unit.type, unit.area, unit.total, unit.paid, unit.description].join('|');
+  return adPick(AD_CLOSERS, seed).replace(/\{type\}/g, type);
 }
 
+/* الإعلان الصغير: نفس الهيكل مختصر */
+function generateShortAd(unit) {
+  const type = unit.type || 'شقة';
+  const area = unit.area ? `${adNum(unit.area)} متر` : '';
+  const head = [type, area].filter(Boolean).join(' ');
+  const lines = [AD_PROJECT_LINE, `🏡 ${head}${unit.floor ? ' – ' + unit.floor : ''}`];
+  const total = adNum(unit.total), paid = adNum(unit.paid);
+  if(total) lines.push(`💰 اجمالي ${total}`);
+  if(paid) lines.push(`- المدفوع: حوالي ${paid} جنيه`);
+  lines.push(adClosing(unit));
+  lines.push(`📞 للتواصل: ${unit.phone || AD_CONTACT_NUMBER}`);
+  return lines.join('\n').trim();
+}
+
+/* الإعلان الكبير: نفس الهيكل + المميزات والمعاينة من التفاصيل */
 function generateLongAd(unit) {
-    const type = unit.type || 'وحدة سكنية';
-    const area = unit.area ? `${unit.area} متر` : '';
-    const zone = unit.zone ? `– ${unit.zone}` : '';
-    const booking = unit.bookingYear ? `حجز ${unit.bookingYear}` : 'حجز قديم';
-    const view = unit.view ? `🌳 إطلالة: ${unit.view}` : '';
-    const floor = unit.floor ? `🏢 الدور: ${unit.floor}` : '';
-    const rooms = unit.rooms ? `🛏️ الغرف: ${unit.rooms}` : '';
-    const baths = unit.baths ? `🚿 الحمامات: ${unit.baths}` : '';
-    const master = unit.hasMaster ? `✨ تشمل غرفة ماستر` : '';
-    const status = unit.status ? `📌 الحجز: ${unit.status}` : '';
-
-    const priceLines = [];
-    if (unit.total) {
-        priceLines.push(`💰 إجمالي العقد: ${Number(unit.total).toLocaleString('en-US')} جنيه`);
-    }
-    if (unit.over) {
-        priceLines.push(`💵 الأوفر المطلوب: ${Number(unit.over).toLocaleString('en-US')} جنيه`);
-    }
-    if (unit.paid) {
-        priceLines.push(`✅ المدفوع: ${Number(unit.paid).toLocaleString('en-US')} جنيه`);
-    }
-
-    const specs = [view, floor, rooms, baths, master, status]
-        .filter(Boolean)
-        .join('\n- ');
-
-    const phone = unit.phone || AD_CONTACT_NUMBER;
-
-    const sections = [
-        `🔥 فرصة مميزة للبيع في مدينة نور ${zone} 🔥`,
-        `🏡 ${type} ${area} – ${booking}`,
-        specs ? `تفاصيل الوحدة:\n- ${specs}` : '',
-        priceLines.length ? priceLines.join('\n') : '',
-        `✨ موقع مميز واستغلال ممتاز للمساحة في مدينة نور.`,
-        `📞 للتفاصيل والاستفسار: ${phone}`
-    ].filter(Boolean);
-
-    return sections.join('\n\n').trim();
+  const type = unit.type || 'شقة';
+  const desc = unit.description || '';
+  const area = unit.area ? `${adNum(unit.area)} متر` : '';
+  const head = [type, area].filter(Boolean).join(' ');
+  const lines = [AD_PROJECT_LINE, `🏡 ${head}${unit.floor ? ' – ' + unit.floor : ''}`];
+  adViewLines(desc).forEach(l => lines.push(l));
+  adStatusLines(desc).forEach(l => lines.push(l));
+  const total = adNum(unit.total), paid = adNum(unit.paid);
+  if(total || paid){
+    lines.push('💰 التفاصيل المالية:');
+    if(total) lines.push(`اجمالي ${total}`);
+    if(paid) lines.push(`- المدفوع: حوالي ${paid} جنيه`);
+  }
+  const viewing = adViewingLine(desc);
+  if(viewing) lines.push(viewing);
+  lines.push(adClosing(unit));
+  lines.push(`📞 للتواصل: ${unit.phone || AD_CONTACT_NUMBER}`);
+  return lines.join('\n').trim();
 }
 
 function copyShortAd(unit) {
