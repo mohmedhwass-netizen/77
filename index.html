@@ -1078,6 +1078,9 @@ body.viewer-open{overflow:hidden}
 }
 
 
+.form-photo-row{display:flex;gap:8px;align-items:stretch;margin-top:2px}
+.form-photo-row .upload-label{flex:1 1 auto;justify-content:center;font-size:11.5px;padding:9px 8px;text-align:center;line-height:1.25}
+.form-photo-row .primary{flex:0 0 auto;padding:9px 16px;font-size:12.5px;white-space:nowrap}
 .nums-toggle{display:flex;justify-content:center}
 .nums-toggle button{width:100%}
 .form-photo-field{margin-bottom:12px}
@@ -1994,7 +1997,10 @@ body.is-locked .cmp-bar{display:none!important}
 
       <div class="field form-photo-field">
         <label for="formPhotoInput">صورة الاستمارة (اختياري)</label>
-        <label class="upload-label" for="formPhotoInput">📷 صوّر الاستمارة أو اختارها من الصور</label>
+        <div class="form-photo-row">
+          <label class="upload-label" for="formPhotoInput">📷 صوّر الاستمارة أو اختارها من الصور</label>
+          <button class="primary" type="submit" id="unitSubmitBtn">حفظ الوحدة</button>
+        </div>
         <input id="formPhotoInput" type="file" accept="image/*" style="display:none">
         <div class="preview-list" id="formPhotoPreview" hidden>
           <div class="prev-item" title="صورة الاستمارة">
@@ -2098,7 +2104,7 @@ body.is-locked .cmp-bar{display:none!important}
             <textarea class="ad-text-out" id="adPreviewText" rows="8" readonly></textarea>
           </div>
         </div>
-        <div class="formactions"><button class="primary" type="submit" id="unitSubmitBtn">حفظ الوحدة</button><button class="softbtn" type="button" id="cancelModal">إلغاء</button></div>
+        <div class="formactions"><button class="primary" type="submit" id="unitSubmitBtnBottom">حفظ الوحدة</button><button class="softbtn" type="button" id="cancelModal">إلغاء</button></div>
       </div>
 
       <div class="status" id="status"></div>
@@ -2279,7 +2285,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797309282';
+const BUILD_ID = 'b1797311117';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2705,8 +2711,10 @@ function setNumsCollapsed(collapsed){
   document.querySelectorAll('#unitForm .num-field').forEach(f => { f.hidden = !!collapsed; });
   const wrap = $('numsToggleWrap');
   if(wrap) wrap.hidden = !collapsed;
-  const btn = $('unitSubmitBtn');
-  if(btn) btn.textContent = collapsed ? 'تم' : 'حفظ الوحدة';
+  ['unitSubmitBtn','unitSubmitBtnBottom'].forEach(id => {
+    const b = $(id);
+    if(b) b.textContent = collapsed ? 'تم' : 'حفظ الوحدة';
+  });
 }
 
 /* بعد الرفع: نتابع حالة الاستمارة كل شوية، ولما تتقرأ نحدّث الكارت في مكانه */
@@ -3991,10 +3999,10 @@ $('unitForm').onsubmit = async e => {
     description: $('description').value.trim()
   };
   $('status').textContent = '⏳ جاري الحفظ على السيرفر...';
-  const saveBtn = document.querySelector('#unitForm button[type=submit]');
-  if(saveBtn) saveBtn.disabled = true;
+  const saveBtns = [...document.querySelectorAll('#unitForm button[type=submit]')];
+  saveBtns.forEach(b => { b.disabled = true; });
   const result = await saveUnitToServer(u);
-  if(saveBtn) saveBtn.disabled = false;
+  saveBtns.forEach(b => { b.disabled = false; });
   if(!result.ok){
     $('status').textContent = result.message || 'مش قادر أحفظ الوحدة دلوقتي.';
     return;
