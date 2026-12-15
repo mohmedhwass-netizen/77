@@ -2287,7 +2287,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797328500000';
+const BUILD_ID = 'b1797329400000';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -3369,9 +3369,19 @@ $('mYearBoxes').onclick = e => {
 
 /* الوحدات اللي بياناتها ناقصة مبتظهرش للزوار: لازم مساحة ومدفوع وتوتال ورقم مالك.
    الأوفر مش شرط: الوحدة اللي مفيش فيها أوفر (بيع بسعر التكلفة مثلاً) بتظهر عادي
-   وبنتكتب مكان الأوفر "مفيش أوفر" — من غير أي رقم من عندنا.
+   وبنتكتب مكان الأوفر "بدون أوفر"، أو كلام الوحدة نفسه لو قالت «بخسارة كذا» — من غير أي رقم من عندنا.
    سنة الحجز لوحدها مش سبب للإخفاء. الوحدات المخفية بتفضل محفوظة على السيرفر
    وبتظهر لصاحب الموقع بس (بمفتاح المساهمة) بشارة "مخفي". */
+/* نص الأوفر: كلام الوحدة لو موجود (زي «بخسارة 100 ألف»)، وإلا الرقم، وإلا «بدون أوفر» */
+function offerTextOf(u){ return String(u && u.offerText != null ? u.offerText : '').trim(); }
+function offerLabel(u, withCurrency){
+  const t = offerTextOf(u);
+  if(t) return t;
+  const n = Number(digitsOnly(u && u.offer));
+  if(n > 0) return withCurrency ? `${fmt(n)} جنيه` : fmt(n);
+  return 'بدون أوفر';
+}
+
 function unitIsComplete(u){
   const has = v => {
     const d = String(v === null || v === undefined ? '' : v).replace(/\D/g, '');
@@ -3415,7 +3425,7 @@ function cardHtml(u, mode){
       ['المساحة', Number(u.area) ? `${fmt(u.area)} م²` : ''],
       ['التوتل', Number(u.total) ? `${fmt(u.total)} جنيه` : ''],
       ['المدفوع', Number(u.paid) ? `${fmt(u.paid)} جنيه` : ''],
-      ['الأوفر', Number(u.offer) ? `${fmt(u.offer)} جنيه` : ''],
+      ['الأوفر', offerLabel(u)],
       ['الحجز', bDate],
       ['الغرف', u.rooms ? `${u.rooms} غرف` : ''],
       ['رقم المالك', canSeeOwner ? u.owner : ''],
@@ -3456,9 +3466,9 @@ function cardHtml(u, mode){
        <span class="uico">📐</span><span class="ulbl">المساحة</span>
        <span class="uval" data-count="${Number(u.area) || 0}" data-suffix=" م²">${Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح'}</span>
      </div>
-     <div class="ustat offer${Number(u.offer) ? '' : ' is-off'}">
+     <div class="ustat offer${(Number(u.offer) || offerTextOf(u)) ? '' : ' is-off'}">
        <span class="uico">🏷️</span><span class="ulbl">الأوفر</span>
-       <span class="uval" data-count="${Number(u.offer) || 0}">${Number(u.offer) ? fmt(u.offer) : 'مفيش أوفر'}</span>
+       <span class="uval" data-count="${Number(u.offer) || 0}">${esc(offerLabel(u))}</span>
      </div>
      <div class="ustat${Number(u.total) ? '' : ' is-off'}">
        <span class="uico">💰</span><span class="ulbl">التوتال</span>
@@ -3640,7 +3650,7 @@ function renderSpecSection(list){
         </div>
         <div class="spec-box">
           <small>الأوفر:</small>
-          <strong>${Number(u.offer) ? `${fmt(u.offer)} جنيه` : 'مفيش أوفر'}</strong>
+          <strong>${esc(offerLabel(u, true))}</strong>
         </div>
         <div class="spec-box">
           <small>التوتل:</small>
@@ -3713,7 +3723,7 @@ function openCompare(){
   if(list.length < 2) return;
   const rows = [
     ['المساحة', u => Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح'],
-    ['الأوفر', u => Number(u.offer) ? fmt(u.offer) : 'مفيش أوفر'],
+    ['الأوفر', u => offerLabel(u)],
     ['التوتل', u => Number(u.total) ? fmt(u.total) : 'غير متاح'],
     ['المقدم', u => {
       const pd = Number(digitsOnly(u.paid)), of = Number(digitsOnly(u.offer)) || 0;
