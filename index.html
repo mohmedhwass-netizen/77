@@ -1565,13 +1565,17 @@ body.filter-mode .cmp-bar{display:none!important}
 }
 .wa-sheet-btn.on{background:#25d366;color:#04240f;border-color:#25d366}
 .hero-code-btn{
-  position:absolute;top:12px;left:12px;z-index:7;
-  width:30px;height:30px;padding:0;display:grid;place-items:center;
-  border-radius:9px;border:1px solid rgba(255,255,255,0.10);
-  background:rgba(255,255,255,0.045);color:rgba(255,255,255,0.34);
+  position:absolute;top:10px;left:10px;z-index:9;
+  width:44px;height:44px;padding:0;display:grid;place-items:center;
+  border-radius:14px;border:1px solid rgba(255,255,255,0.26);
+  background:rgba(10,16,34,0.55);color:rgba(255,255,255,0.88);
   cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  box-shadow:0 3px 12px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.10);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
 }
-.hero-code-btn:active{color:rgba(255,255,255,0.72);background:rgba(255,255,255,0.09)}
+.hero-code-btn:active{color:#fff;background:rgba(255,255,255,0.18);transform:scale(0.96)}
+.hero-code-btn:focus-visible{outline:2px solid rgba(147,197,253,0.9);outline-offset:2px}
 .viewer-lock{
   display:flex;flex-direction:column;align-items:center;gap:10px;
   margin:14px 0;padding:26px 16px;border-radius:16px;text-align:center;
@@ -1881,7 +1885,7 @@ body.is-locked .cmp-bar{display:none!important}
   </div>
 
   <button type="button" class="hero-code-btn" id="heroCodeBtn" aria-label="كود المالك" title="كود المالك">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10.5" width="16" height="10.5" rx="2.2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10.5" width="16" height="10.5" rx="2.2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>
   </button>
 </section>
 
@@ -2250,7 +2254,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797307497';
+const BUILD_ID = 'b1797307547';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
