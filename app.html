@@ -1608,6 +1608,8 @@ body.is-locked .statsline,
 body.is-locked #specSection,
 body.is-locked #cards,
 body.is-locked .cmp-bar{display:none!important}
+.needs-pick{animation:needsPick 0.6s ease 3;border-radius:14px;outline:2px solid var(--gold,#f0b429);outline-offset:6px}
+@keyframes needsPick{0%,100%{background:transparent}50%{background:rgba(240,180,41,0.18)}}
 @media(max-width:640px){
   .filter-view{padding:13px 13px;border-radius:16px}
   .fv-add{grid-template-columns:1fr 1fr}
@@ -2285,7 +2287,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797317612000';
+const BUILD_ID = 'b1797328500000';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2545,7 +2547,12 @@ async function promptForContributorCode(){
 }
 
 async function saveUnitToServer(unit){
-  const res = await apiCall('/api/units', { method: 'POST', write: true, body: unit });
+  let res;
+  try{
+    res = await apiCall('/api/units', { method: 'POST', write: true, body: unit });
+  }catch(_){
+    return { ok: false, message: 'مفيش اتصال بالسيرفر. الوحدة ماتحفظتش — جرّب تاني.' };
+  }
   if(res.status === 401 || res.status === 403){
     if(ownerKey){
       saveOwnerKey('');
@@ -3251,7 +3258,7 @@ if($('formPhotoInput')){
     e.target.value = '';
     if(!f) return;
     const compressed = await prepareFormImage(f);
-    if(!compressed) return;
+    if(!compressed){ showNotice('الصورة دي مش مقروءة. جرّب صورة تانية أو صوّر الاستمارة تاني.'); return; }
     tempFormPhoto = compressed;
     formUploadUnitId = '';
     if($('formPhotoRetry')) $('formPhotoRetry').hidden = true;
@@ -3957,6 +3964,8 @@ function openModal(id = null){
   if($('formPhotoRetry')) $('formPhotoRetry').hidden = true;
   renderFormPhoto();
   setNumsCollapsed(false);
+  document.querySelectorAll('#unitForm button[type=submit]').forEach(b => { b.disabled = false; });
+  unitSubmitBusy = false;
   syncUI('mTypeBoxes', 'data-type', modalType);
   syncUI('mRoomBoxes', 'data-rooms', modalRooms);
   syncUI('mYearBoxes', 'data-year', modalYear);
@@ -3980,10 +3989,20 @@ $('quickAddBtn').onclick = () => openModal();
 $('closeModal').onclick = $('cancelModal').onclick = closeModal;
 $('modal').onclick = e => { if(e.target === $('modal')) closeModal(); };
 
+let unitSubmitBusy = false;
 $('unitForm').onsubmit = async e => {
   e.preventDefault();
+  if(unitSubmitBusy) return;
   if(!modalType){
     $('status').textContent = 'من فضلك اختر نوع الوحدة أولاً (شقة / استوديو / فيلا)';
+    /* الزرار فوق اختيار النوع، فبنوديه للنوع وبنقول له بصراحة بدل ما يبان إن الزرار مش شغال */
+    const boxes = $('mTypeBoxes');
+    if(boxes){
+      boxes.scrollIntoView({ block: 'center' });
+      boxes.classList.add('needs-pick');
+      setTimeout(() => boxes.classList.remove('needs-pick'), 1800);
+    }
+    showNotice('لسه مختارتش نوع الوحدة. اختار (شقة / استوديو / فيلا) الأول، وبعدين اضغط ' + (tempFormPhoto ? 'تم' : 'حفظ الوحدة') + '.');
     return;
   }
   if(!ownerKey && !viewerCode){
@@ -4009,20 +4028,34 @@ $('unitForm').onsubmit = async e => {
   $('status').textContent = '⏳ جاري الحفظ على السيرفر...';
   const saveBtns = [...document.querySelectorAll('#unitForm button[type=submit]')];
   saveBtns.forEach(b => { b.disabled = true; });
-  const result = await saveUnitToServer(u);
-  saveBtns.forEach(b => { b.disabled = false; });
-  if(!result.ok){
-    $('status').textContent = result.message || 'مش قادر أحفظ الوحدة دلوقتي.';
-    return;
+  unitSubmitBusy = true;
+  try{
+    const result = await saveUnitToServer(u);
+    if(!result.ok){
+      const msg = result.message || 'مش قادر أحفظ الوحدة دلوقتي.';
+      $('status').textContent = msg;
+      $('status').scrollIntoView({ block: 'nearest' });
+      showNotice(msg);
+      return;
+    }
+    /* الوحدة اتحفظت — بعدها نرفع صورة الاستمارة لو كان اختار صورة */
+    if(tempFormPhoto){
+      const savedId = (result.unit && result.unit.id) ? result.unit.id : u.id;
+      try{ await finishFormUpload(savedId); }
+      catch(err){ console.error('form upload failed', err); $('status').textContent = 'الوحدة اتحفظت ✓ بس صورة الاستمارة ماترفعتش. جرّب ترفعها تاني.'; }
+      return;
+    }
+    $('status').textContent = 'تم حفظ الوحدة بنجاح ✓';
+    setTimeout(closeModal, 400);
+  }catch(err){
+    /* أي عطل في الشبكة مايسيبش الأزرار مقفولة: من غير كده الضغط على «تم» مبيعملش حاجة خالص */
+    console.error('unit save failed', err);
+    $('status').textContent = 'مفيش اتصال بالسيرفر. الوحدة ماتحفظتش — جرّب تاني.';
+    showNotice('مفيش اتصال بالسيرفر دلوقتي. الوحدة ماتحفظتش، جرّب تاني لما الشبكة ترجع.');
+  }finally{
+    unitSubmitBusy = false;
+    saveBtns.forEach(b => { b.disabled = false; });
   }
-  /* الوحدة اتحفظت — بعدها نرفع صورة الاستمارة لو كان اختار صورة */
-  if(tempFormPhoto){
-    const savedId = (result.unit && result.unit.id) ? result.unit.id : u.id;
-    await finishFormUpload(savedId);
-    return;
-  }
-  $('status').textContent = 'تم حفظ الوحدة بنجاح ✓';
-  setTimeout(closeModal, 400);
 };
 
 async function copyTextSafe(text){
