@@ -1579,16 +1579,6 @@ body.filter-mode .cmp-bar{display:none!important}
   font-family:inherit;font-size:14px;font-weight:900;
 }
 .wa-sheet-btn.on{background:#25d366;color:#04240f;border-color:#25d366}
-.viewer-mode-pill{
-  position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:70;
-  display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;
-  background:rgba(8,15,26,0.94);color:#e6f7f4;border:1px solid var(--accent-border);
-  box-shadow:0 8px 24px rgba(0,0,0,0.5);font-family:inherit;font-size:12.5px;font-weight:800;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;white-space:nowrap;
-}
-.viewer-mode-pill[hidden]{display:none}
-.viewer-mode-pill:active{filter:brightness(1.2)}
-.viewer-mode-pill .vmp-dot{width:8px;height:8px;border-radius:99px;background:var(--accent);box-shadow:0 0 8px var(--accent);flex:0 0 auto}
 .viewer-lock{
   display:flex;flex-direction:column;align-items:center;gap:10px;
   margin:14px 0;padding:26px 16px;border-radius:16px;text-align:center;
@@ -1985,8 +1975,6 @@ body.is-locked .cmp-bar{display:none!important}
   <footer class="footer"><span>✦</span> حفظ · NOOR CITY · نور سيتي <span>✦</span><span class="build-tag" id="buildTag"></span></footer>
 </div>
 
-<button type="button" class="viewer-mode-pill" id="viewModePill" hidden><span class="vmp-dot" aria-hidden="true"></span>مود مشاهدة — اضغط للرجوع لمالك</button>
-
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modalbox">
     <div class="modalhead"><h2 id="modalTitle">＋ إضافة وحدة جديدة</h2><button type="button" class="close" id="closeModal" aria-label="إغلاق">×</button></div>
@@ -2266,7 +2254,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797307938';
+const BUILD_ID = 'b1797307996';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2288,36 +2276,14 @@ const BUILD_ID = 'b1797307938';
 })();
 const OWNER_KEY_STORE = 'dwa_owner_key';
 const MIGRATED_STORE = 'dwa_migrated';
-/* ===== مود مشاهدة: ?mode=viewer بيعرض الموقع كزائر على نفس الجهاز من غير ما يلمس مفتاح المالك ===== */
-const VIEW_MODE_STORE = 'noor_view_mode';
-const VIEW_CODE_STORE = 'noor_view_code';
-let forcedViewer = false;
-try{
-  const q = new URLSearchParams(location.search || '');
-  const mode = String(q.get('mode') || '').toLowerCase();
-  const qCode = String(q.get('code') || '').trim();
-  if(mode === 'viewer' || mode === 'view') sessionStorage.setItem(VIEW_MODE_STORE, 'viewer');
-  else if(mode === 'owner'){ sessionStorage.removeItem(VIEW_MODE_STORE); sessionStorage.removeItem(VIEW_CODE_STORE); }
-  if(qCode) sessionStorage.setItem(VIEW_CODE_STORE, qCode);
-  forcedViewer = sessionStorage.getItem(VIEW_MODE_STORE) === 'viewer';
-  if(mode || qCode){
-    /* اللينك لمرة واحدة: بعد كده الحالة محفوظة في الجلسة، فالريفريش مايغيّرش المود */
-    const clean = new URL(location.href);
-    clean.searchParams.delete('mode');
-    clean.searchParams.delete('code');
-    history.replaceState(null, '', clean.toString());
-  }
-}catch(_){ forcedViewer = false; }
 let ownerKey = '';
 try{ ownerKey = localStorage.getItem(OWNER_KEY_STORE) || ''; }catch(_){ ownerKey = ''; }
-/* في مود المشاهدة: مفتاح المالك بيتجاهل في الذاكرة بس، ومحفوظ زي ما هو على الجهاز */
-if(forcedViewer) ownerKey = '';
 
 /* ===== كود المشاهدة: من غير كود (أو مفتاح مالك) مفيش وحدات خالص ===== */
 const VIEWER_CODE_STORE = 'noor_viewer_code';
 const VIEWER_HEADER = 'X-Viewer-Code';   /* اسم الهيدر بيتأكد مع الباك اند */
 let viewerCode = '';
-try{ viewerCode = sessionStorage.getItem(VIEW_CODE_STORE) || localStorage.getItem(VIEWER_CODE_STORE) || ''; }catch(_){ viewerCode = ''; }
+try{ viewerCode = localStorage.getItem(VIEWER_CODE_STORE) || ''; }catch(_){ viewerCode = ''; }
 function canSeeUnits(){ return !!ownerKey || !!viewerCode; }
 function unitsHeaders(extra){
   const h = Object.assign({}, extra || {});
@@ -2592,25 +2558,8 @@ function startUnitsPolling(){
   }, 45000);
 }
 
-function viewModePillOn(){
-  const pill = $('viewModePill');
-  if(!pill) return;
-  pill.hidden = !forcedViewer;
-  pill.onclick = () => {
-    try{
-      sessionStorage.removeItem(VIEW_MODE_STORE);
-      sessionStorage.removeItem(VIEW_CODE_STORE);
-    }catch(_){}
-    const u = new URL(location.href);
-    u.searchParams.delete('mode');
-    u.searchParams.delete('code');
-    location.href = u.toString();
-  };
-}
-
 async function bootUnits(){
   setReadOnlyUI();
-  viewModePillOn();
   const claimed = await claimFromHash();
   if(!claimed && ownerKey) await checkOwnerStatus();
   applyAccessGate('locked');
@@ -2619,8 +2568,6 @@ async function bootUnits(){
     render();
     initPhones();
     startUnitsPolling();
-    /* مود مشاهدة من غير كود مشاهدة محفوظ: نفتح خانة الكود على طول */
-    if(forcedViewer) setTimeout(() => openUnifiedCodeDialog(), 400);
     return;
   }
   const online = await loadUnitsFromServer();
@@ -4538,7 +4485,6 @@ async function openUnifiedCodeDialog(errorText){
   const codeBtn = $('codeBtn');
   if(!codeBtn) return;
   codeBtn.onclick = () => {
-    if(forcedViewer){ openUnifiedCodeDialog(); return; }
     if(ownerKey){
       vcOpen();
       return;
