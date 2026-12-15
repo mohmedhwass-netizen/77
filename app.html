@@ -2250,7 +2250,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797288005';
+const BUILD_ID = 'b1797307497';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2697,6 +2697,7 @@ function openDialog({ title, message, withInput = false, defaultValue = '', plac
   return new Promise(resolve => {
     $('dialogTitle').textContent = title || 'إشعار';
     $('dialogMessage').textContent = message || '';
+    $('dialogMessage').style.display = message ? 'block' : 'none';
     $('dialogOkBtn').textContent = okText;
     $('dialogCancelBtn').textContent = cancelText;
     if(withInput){
@@ -4426,7 +4427,7 @@ const DEVICE_KEY_RE = /^[0-9a-fA-F]{64}$/;
 async function openUnifiedCodeDialog(errorText){
   const val = await openDialog({
     title: 'كود',
-    message: errorText || 'اكتب كود المالك أو كود المشاهدة.',
+    message: errorText || '',
     withInput: true,
     placeholder: 'الكود',
     okText: 'دخول',
