@@ -2285,7 +2285,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797316176645';
+const BUILD_ID = 'b1797317055800';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2979,16 +2979,6 @@ function adNum(v){
   const n = Number(digitsOnly(v));
   return Number.isFinite(n) && n > 0 ? n.toLocaleString('en-US') : '';
 }
-function adHash(t){
-  const str = String(t || '');
-  let h = 7;
-  for(let i = 0; i < str.length; i++){ h = (h * 31 + str.charCodeAt(i)) % 100003; }
-  return h;
-}
-function adPick(arr, seedText){ return arr[adHash(seedText) % arr.length]; }
-function adSeed(unit){
-  return [unit.id, unit.type, unit.area, unit.total, unit.paid, unit.description].join('|');
-}
 
 /* الدور: أرضي / الدور الأول / الدور الثاني — من التفاصيل */
 function adFloorFrom(text){
@@ -2998,65 +2988,93 @@ function adFloorFrom(text){
   return m ? `الدور ${m[1]}` : '';
 }
 
-/* سطر الإطلالة */
+/* حديقة خاصة كام متر — بس لو الوحدة بتقول */
+function adGarden(text){
+  const m = String(text || '').match(/حديقة\s*خاصة\s*(\d+(?:[.,]\d+)?)\s*م/);
+  return m ? m[1].replace(',', '.') : '';
+}
+
+/* سطر الوحدة: النوع والمساحة والدور والحديقة لو موجودة */
+function adUnitLine(unit, desc, short){
+  const type = unit.type || 'شقة';
+  const area = unit.area ? (short ? `${adNum(unit.area)} م²` : `${adNum(unit.area)} متر`) : '';
+  const head = [type, area].filter(Boolean).join(' ');
+  const floor = adFloorFrom(desc);
+  const garden = adGarden(desc);
+  let tail = '';
+  if(floor) tail += ' – ' + floor;
+  if(garden) tail += (floor ? ' ' : ' – ') + `بحديقة خاصة ${garden} متر`;
+  return `🏡 ${head}${tail}`;
+}
+
+/* سطر الإطلالة — من كلام الوحدة */
 function adViewLine(text){
   const t = String(text || '');
+  if(/وايد\s*جاردن|wide\s*garden/i.test(t)) return '🌳 إطلالة وايد جاردن' + (/مساحات\s*خضراء|أخضر|اخضر/.test(t) ? ' على مساحات خضراء' : '');
   if(/بحري\s*صريح|بحرى\s*صريح/.test(t)) return '🌊 بحري صريح';
-  if(/فيو\s*وايد\s*جاردن|wide\s*garden/i.test(t)) return '🌳 فيو وايد جاردن مميز';
-  if(/فيو\s*جاردن|جاردن\s*فيو|على\s*الجاردن|جاردن|حديقة/.test(t)) return '🌳 فيو جاردن';
   if(/بحري|بحرى/.test(t)) return '🌊 إطلالة بحري';
   if(/قبلي|قبلى/.test(t)) return '🌤️ إطلالة قبلي';
+  if(/جاردن|حديقة/.test(t)) return '🌳 إطلالة جاردن';
   return '';
 }
 
 /* سطر التشطيب — بس لو الوحدة بتقول */
 function adFinishLine(text){
   const t = String(text || '');
-  if(/سوبر\s*لوكس/.test(t)) return '🎨 تشطيب سوبر لوكس';
-  if(/تشطيب\s*كامل|متشطبة|متشطب/.test(t)) return '🎨 تشطيب كامل';
-  if(/نصف\s*تشطيب|نص\s*تشطيب/.test(t)) return '🎨 نصف تشطيب';
+  const m = t.match(/تشطيب\s+([^\n·،,.–]{3,40})/);
+  if(m){
+    const v = m[1].replace(/\s+(?:مدفوع|مطلوب|أوفر|اوفر|باجمالي|قسط|رقم|سعر).*$/,'').trim();
+    if(v) return '✨ تشطيب ' + v;
+  }
+  if(/سوبر\s*لوكس/.test(t)) return '✨ تشطيب سوبر لوكس';
+  if(/نصف\s*تشطيب|نص\s*تشطيب/.test(t)) return '✨ نصف تشطيب';
+  if(/متشطبة|متشطب/.test(t)) return '✨ تشطيب كامل';
   return '';
 }
 
 /* الاستلام — بس لو الوحدة بتقول، ومفيش أي ادعاء استلام من عندنا */
 function adDeliveryLine(text){
-  const m = String(text || '').match(/استلام\s+([^\n.،,·|]{3,30})/);
+  const t = String(text || '');
+  const m = t.match(/(?:و?الاستلام|استلام)\s*:?\s*([^\n·،,.–]{3,40})/);
   if(!m) return '';
-  return '📅 الاستلام: ' + m[1].trim();
+  let v = m[1].replace(/\s+(?:و?المدفوع|و?الأوفر|المطلوب|باقي|تقسيط|سنة الحجز).*$/,'').trim();
+  if(v.length > 30){
+    v = v.slice(0, 30);
+    const sp = v.lastIndexOf(' ');
+    if(sp > 8) v = v.slice(0, sp);
+  }
+  v = v.replace(/[\s،,·.–]+$/,'').trim();
+  return v ? '🏗 الاستلام ' + v : '';
 }
 
-/* الغرف · الحمامات · الريسيبشن — الأجزاء اللي الوحدة فيها بس */
+/* الغرف · الحمامات · الريسيبشن — من كلام الوحدة نفسه */
 function adRoomsLine(unit, desc){
-  const parts = [];
-  if(unit.rooms) parts.push(`${unit.rooms} غرف`);
-  const b = String(desc || '').match(/(\d)\s*(?:حمام|حمّام|حمامات)/);
-  if(b) parts.push(`${b[1]} حمام`);
-  if(/ريسيبشن|ريسبشن|استقبال/.test(String(desc || ''))) parts.push('ريسيبشن');
-  return parts.join(' · ');
+  const parts = String(desc || '').split(/[·.]/).map(p => p.trim())
+    .filter(p => p && p.length <= 70)
+    .filter(p => /غرف|نوم|حمام|ريسبشن|ريسيپشن|استقبال/i.test(p))
+    .filter(p => !/مدفوع|مطلوب|أوفر|اوفر|سعر|قسط|حجز|مساحة|إجمالي|اجمالي|مقدم|متبقي|متبقى/i.test(p));
+  if(parts.length){
+    const txt = parts.join(' · ').replace(/ريسيپشن/g, 'ريسبشن').replace(/[.،]$/, '').trim();
+    if(txt) return '🛏 ' + txt;
+  }
+  if(unit.rooms) return `🛏 ${unit.rooms} غرف`;
+  return '';
 }
 
-/* مميزات حقيقية من الوحدة، مفيش ادعاء استلام ولا عداد من عندنا */
-function adFeatureTeasers(unit){
-  const desc = String(unit.description || '');
+/* جملتين الثقة اللي في آخر الإعلان — الأولى من ميزة حقيقية في الوحدة */
+function adTeasers(unit, desc){
+  const t = String(desc || '');
+  const garden = adGarden(t);
   const out = [];
-  if(/بحري\s*صريح|بحرى\s*صريح/.test(desc)) out.push('إطلالة بحري صريحة من غير مباني قدامها');
-  else if(/فيو\s*وايد\s*جاردن|wide\s*garden/i.test(desc)) out.push('فيو وايد جاردن مفتوح يريح النفس');
-  else if(/جاردن|حديقة/.test(desc)) out.push('جاردن خاص تستمتع بيه في أي وقت');
-  if(/قبلي|قبلى/.test(desc)) out.push('إطلالة قبلي هادية وشمس حلوة');
-  if(/ريسيبشن|ريسبشن|قطع\s*L/i.test(desc)) out.push('ريسيبشن واسع وتقسيم مريح للعيلة');
-  if(/تشطيب\s*كامل|متشطبة|سوبر\s*لوكس/.test(desc)) out.push('تشطيب كامل بيوفر عليك وقت ومصاريف');
-  if(Number(unit.area) >= 150) out.push('مساحة كبيرة تستوعب عيلة بترتاح');
-  if(!out.length) out.push('موقع مميز جوه مدينة نور');
+  if(garden) out.push(`🌟 حديقة خاصة ${garden} متر وحدها مكسب، والفيو مفتوح على الأخضر على طول.`);
+  else if(/بحري\s*صريح|بحرى\s*صريح/.test(t)) out.push('🌟 بحري صريح من غير مباني قدامه، والفيو بيفضل مفتوح.');
+  else if(/وايد\s*جاردن|wide\s*garden/i.test(t)) out.push('🌟 الفيو مفتوح على الأخضر على طول، وده لوحده بيفرق.');
+  else if(/تشطيب\s*كامل|متشطبة|متشطب|سوبر\s*لوكس/.test(t)) out.push('🌟 تشطيب كامل بيوفر عليك وقت ومصاريف.');
+  else if(Number(unit.area) >= 150) out.push('🌟 مساحة كبيرة تستوعب عيلة بترتاح.');
+  else out.push('🌟 موقع مميز جوه مدينة نور.');
+  out.push('🌟 لو بتدور على وحدة تستاهل تشوفها في نور، دي واحدة منهم.');
   return out;
 }
-
-const AD_SOFT_CLOSERS = [
-  'فرصة للي بيدور على حاجة مميزة في مدينة نور',
-  'لو المواصفات دي اللي بتدور عليها، دي فرصتك',
-  'وحدة تستاهل تشوفها بنفسك قبل غيرك',
-  'متسيبها تفوتك — التفاصيل تستاهل مكالمة',
-  'فرصة حقيقية بمواصفات زي دي في مدينة نور'
-];
 
 function adUnitFor(u){
   const desc = String(u.description || '');
@@ -3077,59 +3095,42 @@ function adUnitFor(u){
   };
 }
 
+/* سطور الفلوس: التوتل، وتحته المدفوع، وتحته أوفر لقطة (بس لو فيه أوفر) */
+function adMoneyLines(unit){
+  const out = [];
+  if(unit.total) out.push(`💰 توتل ${adNum(unit.total)}`);
+  if(unit.paid) out.push(`▪️ مدفوع ${adNum(unit.paid)} جنيه`);
+  if(Number(unit.offer) > 0) out.push(AD_LOT_LINE);
+  return out;
+}
+
 /* ===== الإعلان الكبير ===== */
 function generateLongAd(unit) {
   const desc = String(unit.description || '');
-  const seed = adSeed(unit);
-  const type = unit.type || 'شقة';
-  const area = unit.area ? `${adNum(unit.area)} متر` : '';
-  const head = [type, area].filter(Boolean).join(' ');
-  const blocks = [];
-
-  const top = [AD_PROJECT_LINE, `🏡 ${head}${unit.floor ? ' – ' + unit.floor : ''}`];
-  const view = adViewLine(desc); if(view) top.push(view);
-  const fin = adFinishLine(desc); if(fin) top.push(fin);
-  const del = adDeliveryLine(desc); if(del) top.push(del);
-  blocks.push(top.join('\n'));
-
-  const rooms = adRoomsLine(unit, desc);
-  if(rooms) blocks.push(rooms);
-
-  const total = adNum(unit.total), paid = adNum(unit.paid);
-  if(total || paid){
-    const money = ['💰 التفاصيل المالية:'];
-    if(total) money.push(`اجمالي ${total}`);
-    if(paid) money.push(`- المدفوع: ${paid} جنيه`);
-    blocks.push(money.join('\n'));
-  }
-
-  blocks.push(AD_VIEWING_LINE);
-  blocks.push([
-    unit.offer ? AD_LOT_LINE : '',
-    '🌟 ' + adPick(adFeatureTeasers(unit), seed + '|f'),
-    '🌟 ' + adPick(AD_SOFT_CLOSERS, seed + '|s')
-  ].filter(Boolean).join('\n'));
-  blocks.push(`📞 للتواصل: ${unit.phone || AD_CONTACT_NUMBER}`);
-  return blocks.filter(Boolean).join('\n\n').trim();
+  const top = [adUnitLine(unit, desc, false)].concat(adMoneyLines(unit)).filter(Boolean).join('\n');
+  const rest = [
+    adViewLine(desc),
+    adFinishLine(desc),
+    adDeliveryLine(desc),
+    adRoomsLine(unit, desc),
+    AD_VIEWING_LINE
+  ].filter(Boolean).join('\n');
+  const teasers = adTeasers(unit, desc).join('\n');
+  return [AD_PROJECT_LINE, top, rest, teasers, `📞 للتواصل: ${unit.phone || AD_CONTACT_NUMBER}`]
+    .filter(Boolean).join('\n\n').trim();
 }
 
 /* ===== الإعلان الصغير ===== */
 function generateShortAd(unit) {
   const desc = String(unit.description || '');
-  const seed = adSeed(unit);
-  const type = unit.type || 'شقة';
-  const area = unit.area ? `${adNum(unit.area)} م²` : '';
-  const head = [type, area].filter(Boolean).join(' ');
-  const lines = [AD_SMALL_HEAD, `🏡 ${head}${unit.floor ? ' – ' + unit.floor : ''}`];
-  lines.push(adPick(adFeatureTeasers(unit), seed + '|sf'));
-  const total = adNum(unit.total), paid = adNum(unit.paid);
-  if(total || paid){
-    const money = [];
-    if(total) money.push(`اجمالي ${total}`);
-    if(paid) money.push(`المدفوع ${paid}`);
-    lines.push('💰 ' + money.join(' · '));
-  }
-  if(unit.offer) lines.push(AD_LOT_LINE);
+  const lines = [AD_SMALL_HEAD, adUnitLine(unit, desc, true)];
+  const money = [];
+  if(unit.total) money.push(`توتل ${adNum(unit.total)}`);
+  if(unit.paid) money.push(`مدفوع ${adNum(unit.paid)}`);
+  if(money.length) lines.push('💰 ' + money.join(' · '));
+  if(Number(unit.offer) > 0) lines.push(AD_LOT_LINE);
+  const teaser = adTeasers(unit, desc)[0];
+  if(teaser) lines.push(teaser);
   lines.push(`📞 ${unit.phone || AD_CONTACT_NUMBER}`);
   return lines.filter(Boolean).join('\n').trim();
 }
