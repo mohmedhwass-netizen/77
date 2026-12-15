@@ -875,6 +875,9 @@ body.viewer-open{overflow:hidden}
 .unit-stats .ustat.offer .uval{color:var(--mint)}
 .unit-stats .ustat.is-off .uval{color:var(--muted);font-weight:700;font-size:10px}
 .unit-stats .ustat.is-off .uico{opacity:.45;filter:grayscale(.6)}
+/* بلاطة الحجز بتاخد السطر كله عشان الصف يفضل متناسق مع 5 بلاطات */
+.unit-stats .ustat.wide{grid-column:1 / -1;flex-direction:row;justify-content:center;gap:8px;padding:7px 8px 6px}
+.unit-stats .ustat.wide .uval{width:auto}
 
 /* على الموبايل الأرقام بتتقسم 2×2 عشان كل رقم يبان كامل بحجم مقروء */
 @media(max-width:680px){
@@ -2026,7 +2029,7 @@ body.is-locked .cmp-bar{display:none!important}
         <div class="formgrid">
           <div class="field num-field"><label for="area">المساحة (م²)</label><input id="area" type="text" inputmode="numeric" autocomplete="off" placeholder="مثال: 120"><div class="num-words" id="area_words"></div></div>
           <div class="field num-field"><label for="paid">المدفوع (جنيه)</label><input id="paid" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><div class="num-words" id="paid_words"></div></div>
-          <div class="field num-field"><label for="offer">الأوفر (جنيه)</label><input id="offer" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><div class="num-words" id="offer_words"></div></div>
+          <div class="field num-field"><label for="offer">الأوفر (جنيه — أو اكتب «بخسارة 100 ألف»)</label><input id="offer" type="text" autocomplete="off" placeholder="0 أو بخسارة 100 ألف"><div class="num-words" id="offer_words"></div></div>
           <div class="field num-field"><label for="total">التوتل (جنيه)</label><input id="total" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><div class="num-words" id="total_words"></div></div>
 
           <div class="field full nums-toggle" id="numsToggleWrap" hidden>
@@ -2287,7 +2290,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797329400000';
+const BUILD_ID = 'b1797330500000';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2832,6 +2835,8 @@ function attachGrouped(id){
   if(!el) return;
   el.addEventListener('input', () => {
     const raw = el.value;
+    /* حقل الأوفر ممكن يتكتب فيه كلام («بخسارة 100 ألف») — من غير أي تنسيق أرقام */
+    if(hasArabic(raw)){ updateWords(el); return; }
     const caret = el.selectionStart == null ? raw.length : el.selectionStart;
     const digitsBefore = digitsOnly(raw.slice(0, caret)).length;
     const grouped = groupNum(raw);
@@ -2850,7 +2855,7 @@ function attachGrouped(id){
     updateWords(el);
   });
   el.addEventListener('blur', () => {
-    el.value = groupNum(el.value);
+    if(!hasArabic(el.value)) el.value = groupNum(el.value);
     updateWords(el);
   });
 }
@@ -3085,6 +3090,7 @@ function adTeasers(unit, desc){
 
 function adUnitFor(u){
   const desc = String(u.description || '');
+  const op = offerParts(u);
   /* رقم التواصل في الإعلان هو رقم صاحب الموقع دايماً — رقم المالك بيفضل في الكارت بس */
   return {
     type: u.type || '',
@@ -3095,7 +3101,8 @@ function adUnitFor(u){
     bookingYear: u.bYear ? '20' + String(u.bYear).slice(-2) : '',
     total: Number(digitsOnly(u.total)) || null,
     paid: Number(digitsOnly(u.paid)) || null,
-    offer: Number(digitsOnly(u.offer)) || 0,
+    offer: op.num,
+    offerText: op.text,
     description: desc,
     id: String(u.id || ''),
     phone: AD_CONTACT_NUMBER
@@ -3107,7 +3114,9 @@ function adMoneyLines(unit){
   const out = [];
   if(unit.total) out.push(`💰 توتل ${adNum(unit.total)}`);
   if(unit.paid) out.push(`▪️ مدفوع ${adNum(unit.paid)} جنيه`);
-  if(Number(unit.offer) > 0) out.push(AD_LOT_LINE);
+  /* كلام الوحدة زي ما هو («بخسارة 100 ألف») بدل سطر أوفر لقطة */
+  if(unit.offerText) out.push('▪️ ' + unit.offerText);
+  else if(Number(unit.offer) > 0) out.push(AD_LOT_LINE);
   return out;
 }
 
@@ -3135,7 +3144,8 @@ function generateShortAd(unit) {
   if(unit.total) money.push(`توتل ${adNum(unit.total)}`);
   if(unit.paid) money.push(`مدفوع ${adNum(unit.paid)}`);
   if(money.length) lines.push('💰 ' + money.join(' · '));
-  if(Number(unit.offer) > 0) lines.push(AD_LOT_LINE);
+  if(unit.offerText) lines.push('▪️ ' + unit.offerText);
+  else if(Number(unit.offer) > 0) lines.push(AD_LOT_LINE);
   const teaser = adTeasers(unit, desc)[0];
   if(teaser) lines.push(teaser);
   lines.push(`📞 ${unit.phone || AD_CONTACT_NUMBER}`);
@@ -3372,13 +3382,20 @@ $('mYearBoxes').onclick = e => {
    وبنتكتب مكان الأوفر "بدون أوفر"، أو كلام الوحدة نفسه لو قالت «بخسارة كذا» — من غير أي رقم من عندنا.
    سنة الحجز لوحدها مش سبب للإخفاء. الوحدات المخفية بتفضل محفوظة على السيرفر
    وبتظهر لصاحب الموقع بس (بمفتاح المساهمة) بشارة "مخفي". */
-/* نص الأوفر: كلام الوحدة لو موجود (زي «بخسارة 100 ألف»)، وإلا الرقم، وإلا «بدون أوفر» */
+/* الأوفر: كلام الوحدة لو موجود (زي «بخسارة 100 ألف»)، وإلا الرقم، وإلا «بدون أوفر» */
 function offerTextOf(u){ return String(u && u.offerText != null ? u.offerText : '').trim(); }
+function hasArabic(v){ return /[\u0600-\u06FF]/.test(String(v == null ? '' : v)); }
+/* لو الحقل نفسه مكتوب فيه كلام (بخسارة …) يبقى نص، ومفيش رقم أوفر */
+function offerParts(u){
+  const raw = String(u && u.offer != null ? u.offer : '').trim();
+  const text = offerTextOf(u) || (hasArabic(raw) ? raw : '');
+  const num = text ? 0 : (Number(digitsOnly(raw)) || 0);
+  return { text, num };
+}
 function offerLabel(u, withCurrency){
-  const t = offerTextOf(u);
-  if(t) return t;
-  const n = Number(digitsOnly(u && u.offer));
-  if(n > 0) return withCurrency ? `${fmt(n)} جنيه` : fmt(n);
+  const p = offerParts(u);
+  if(p.text) return p.text;
+  if(p.num > 0) return withCurrency ? `${fmt(p.num)} جنيه` : fmt(p.num);
   return 'بدون أوفر';
 }
 
@@ -3466,15 +3483,19 @@ function cardHtml(u, mode){
        <span class="uico">📐</span><span class="ulbl">المساحة</span>
        <span class="uval" data-count="${Number(u.area) || 0}" data-suffix=" م²">${Number(u.area) ? `${fmt(u.area)} م²` : 'غير متاح'}</span>
      </div>
-     <div class="ustat offer${(Number(u.offer) || offerTextOf(u)) ? '' : ' is-off'}">
+     <div class="ustat offer${(offerParts(u).text || offerParts(u).num) ? '' : ' is-off'}">
        <span class="uico">🏷️</span><span class="ulbl">الأوفر</span>
-       <span class="uval" data-count="${Number(u.offer) || 0}">${esc(offerLabel(u))}</span>
+       <span class="uval" data-count="${offerParts(u).num || 0}">${esc(offerLabel(u))}</span>
      </div>
      <div class="ustat${Number(u.total) ? '' : ' is-off'}">
        <span class="uico">💰</span><span class="ulbl">التوتال</span>
        <span class="uval" data-count="${Number(u.total) || 0}">${Number(u.total) ? fmt(u.total) : 'غير متاح'}</span>
      </div>
-     <div class="ustat${bookYear ? '' : ' is-off'}">
+     <div class="ustat${Number(u.paid) ? '' : ' is-off'}">
+       <span class="uico">💵</span><span class="ulbl">المدفوع</span>
+       <span class="uval" data-count="${Number(u.paid) || 0}">${Number(u.paid) ? fmt(u.paid) : 'غير متاح'}</span>
+     </div>
+     <div class="ustat wide${bookYear ? '' : ' is-off'}">
        <span class="uico">📅</span><span class="ulbl">الحجز</span>
        <span class="uval">${bookYear ? esc(bookYear) : 'غير متاح'}</span>
      </div>
@@ -3956,7 +3977,7 @@ function openModal(id = null){
   editingId = id;
   const u = units.find(x => x.id === id);
   $('modalTitle').textContent = u ? '✎ تعديل الوحدة' : '＋ إضافة وحدة جديدة';
-  ['area','total','paid','offer'].forEach(k => $(k).value = u ? groupNum(u[k]) : '');
+  ['area','total','paid','offer'].forEach(k => $(k).value = u ? (k === 'offer' && offerParts(u).text ? offerParts(u).text : groupNum(u[k])) : '');
   ['owner','description'].forEach(k => $(k).value = u ? (u[k] ?? '') : '');
   ['area','total','paid','offer'].forEach(k => updateWords($(k)));
   modalQ = u?.q || '';
@@ -4019,12 +4040,16 @@ $('unitForm').onsubmit = async e => {
     const activated = await promptForContributorCode();
     if(!activated) return;
   }
+  /* الأوفر ممكن يكون رقم أو كلام («بخسارة 100 ألف») — الكلام بيتبعت في offerText */
+  const offerRaw = $('offer').value.trim();
+  const offerAsText = hasArabic(offerRaw) ? offerRaw : '';
   const u = {
     id: editingId || String(Date.now()),
     type: modalType,
     area: numVal('area'),
     paid: numVal('paid'),
-    offer: numVal('offer'),
+    offer: offerAsText ? 0 : numVal('offer'),
+    offerText: offerAsText,
     total: numVal('total'),
     q: modalQ || '',
     rooms: modalRooms,
