@@ -2273,7 +2273,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797308841';
+const BUILD_ID = 'b1797308894';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2917,25 +2917,38 @@ function adFloorFrom(text){
   return m ? `الدور ${m[1]}` : '';
 }
 
-function adViewLines(text){
+/* سطور التشويق: من اللي الوحدة فيها فعلاً، وبعدها سطور عامة لو الناقص */
+function adShuffle(arr, seedText){
+  const a = arr.slice();
+  const t = String(seedText || '');
+  let h = 7;
+  for(let i = 0; i < t.length; i++){ h = (h * 31 + t.charCodeAt(i)) % 100003; }
+  for(let i = a.length - 1; i > 0; i--){
+    h = (h * 31 + 17) % 100003;
+    const j = h % (i + 1);
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+/* الحالة (مستلمة / عداد) بتتكتب بس لو الوحدة نفسها بتقول كده */
+function adStatusLines(text){
   const t = String(text || '');
+  const done = /مستلمة|مستلمه|جاهزة\s*للسكن|جاهزه\s*للسكن|استلام\s*فوري/.test(t);
+  const meters = /عدادات|عداد/.test(t);
   const out = [];
-  if(/بحري\s*صريح|بحرى\s*صريح/.test(t)) out.push('🌊 بحري صريح');
-  else if(/بحري|بحرى/.test(t)) out.push('🌊 إطلالة بحري');
-  if(/فيو\s*وايد\s*جاردن|فيو\s*wide\s*garden/i.test(t)) out.push('🌳 فيو وايد جاردن مميز');
-  else if(/فيو\s*جاردن|جاردن\s*فيو|على\s*الجاردن|حديقة|جاردن/.test(t)) out.push('🌳 فيو جاردن');
-  if(!out.length && /قبلي|قبلى/.test(t)) out.push('🌤️ إطلالة قبلي');
+  if(done) out.push('✅ مستلمة وجاهزة للسكن');
+  if(meters) out.push('✅ بالعدادات');
   return out;
 }
 
-function adStatusLines(text){
-  const t = String(text || '');
-  const done = /مستلمة|مستلمه|جاهزة\s*للسكن|جاهزه\s*للسكن|متشطبة|تشطيب\s*كامل/.test(t);
-  const meters = /عدادات|عداد/.test(t);
-  if(done && meters) return ['✅ مستلمة وجاهزة للسكن / ✅ بالعدادات'];
-  if(done) return ['✅ مستلمة وجاهزة للسكن'];
-  if(meters) return ['✅ بالعدادات'];
-  return [];
+/* تاريخ الاستلام لو مكتوب في التفاصيل */
+function adDeliveryLine(text){
+  const m = String(text || '').match(/استلام\s+([^\n.،,]{3,30})/);
+  if(!m) return '';
+  const v = m[1].trim();
+  if(!v || /فوري/.test(v)) return '';
+  return '📅 الاستلام: ' + v;
 }
 
 function adViewingLine(text){
@@ -2945,6 +2958,32 @@ function adViewingLine(text){
   let line = m[0].trim().replace(/^[-•\s]+/, '');
   if(!/^(المعاينة|معاينة)/.test(line)) line = 'المعاينة ' + line;
   return '📅 ' + line;
+}
+
+/* سطرين تشويق: حقائق الوحدة الأول، وبعدها سطور عامة مش بتدّعي حاجة عن الاستلام */
+function adHypeLines(unit){
+  const desc = String(unit.description || '');
+  const facts = [];
+  if(/بحري\s*صريح|بحرى\s*صريح/.test(desc)) facts.push('🌊 بحري صريح وإطلالة مفتوحة');
+  else if(/بحري|بحرى/.test(desc)) facts.push('🌊 إطلالة بحري حلوة');
+  if(/فيو\s*وايد\s*جاردن|wide\s*garden/i.test(desc)) facts.push('🌳 فيو وايد جاردن مميز');
+  else if(/جاردن|حديقة/.test(desc)) facts.push('🌳 جاردن خاص تستمتع بيه');
+  if(/قبلي|قبلى/.test(desc)) facts.push('🌤️ إطلالة قبلي هادية');
+  if(/ريسيبشن|ريسبشن|استقبال|ركنة|قطع\s*L/i.test(desc)) facts.push('🛋️ ريسيبشن واسع وتقسيم مريح');
+  if(/تشطيب\s*كامل|متشطبة|سوبر\s*لوكس/.test(desc)) facts.push('🎨 تشطيب كامل ومميز');
+  if(Number(unit.area) >= 150) facts.push('📐 مساحة كبيرة تريح العيلة');
+  const generic = [
+    '🏙️ موقع مميز جوه مدينة نور',
+    '✨ مساحة مستغلة صح وتقسيم مريح',
+    '🌿 هدوء وخصوصية جوه مدينة نور'
+  ];
+  const seed = [unit.id, unit.type, unit.area, unit.total, desc].join('|');
+  const picked = adShuffle(facts, seed).slice(0, 2);
+  if(picked.length < 2){
+    const rest = adShuffle(generic, seed + '|g');
+    for(const g of rest){ if(picked.length >= 2) break; if(!picked.includes(g)) picked.push(g); }
+  }
+  return picked.slice(0, 2);
 }
 
 function adUnitFor(u){
@@ -2968,11 +3007,11 @@ function adUnitFor(u){
 
 /* جملة قفل متغيرة من وحدة لوحدة، عشان الإعلانات ماتبقاش نسخة من بعضها */
 const AD_CLOSERS = [
-  '✨ فرصة مميزة للي بيدور على {type} مستلمة بموقع وفيو مميزين في مدينة نور.',
-  '✨ {type} جاهزة للاستلام بموقع حلو وفيو مفتوح — فرصة تستاهل تشوفها.',
-  '✨ موقع مميز واستلام جاهز، دي فرصة حقيقية للي بيدور على {type} في مدينة نور.',
-  '✨ {type} مستلمة وفيو مميز، مناسبة للسكن على طول في مدينة نور.',
-  '✨ لو بتدور على {type} بفيو حلو واستلام جاهز، الفرصة دي ليك في مدينة نور.'
+  '✨ فرصة تستاهل تشوفها بنفسك قبل غيرك.',
+  '✨ لو دي المواصفات اللي بتدور عليها، متسيبها تفوتك.',
+  '✨ وحدة تستاهل الزيارة — احجز معاينتك بسرعة.',
+  '✨ التفاصيل كلها واضحة، والمتبقي إنك تشوفها على الطبيعة.',
+  '✨ فرصة حقيقية للي بيدور على {type} بمواصفات زي دي في مدينة نور.'
 ];
 function adPick(arr, seedText){
   const t = String(seedText || '');
@@ -3007,8 +3046,10 @@ function generateLongAd(unit) {
   const area = unit.area ? `${adNum(unit.area)} متر` : '';
   const head = [type, area].filter(Boolean).join(' ');
   const lines = [AD_PROJECT_LINE, `🏡 ${head}${unit.floor ? ' – ' + unit.floor : ''}`];
-  adViewLines(desc).forEach(l => lines.push(l));
+  adHypeLines(unit).forEach(l => lines.push(l));
   adStatusLines(desc).forEach(l => lines.push(l));
+  const delivery = adDeliveryLine(desc);
+  if(delivery) lines.push(delivery);
   const total = adNum(unit.total), paid = adNum(unit.paid);
   if(total || paid){
     lines.push('💰 التفاصيل المالية:');
