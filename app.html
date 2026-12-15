@@ -1078,6 +1078,8 @@ body.viewer-open{overflow:hidden}
 }
 
 
+.nums-toggle{display:flex;justify-content:center}
+.nums-toggle button{width:100%}
 .form-photo-field{margin-bottom:12px}
 .form-photo-field .upload-label{width:100%;justify-content:center}
 .form-photo-field .prev-item{width:96px;height:96px}
@@ -2014,10 +2016,14 @@ body.is-locked .cmp-bar{display:none!important}
 
       <div class="step-section hidden" id="stepDetails">
         <div class="formgrid">
-          <div class="field"><label for="area">المساحة (م²)</label><input id="area" type="text" inputmode="numeric" autocomplete="off" required placeholder="مثال: 120"><div class="num-words" id="area_words"></div></div>
-          <div class="field"><label for="paid">المدفوع (جنيه)</label><input id="paid" type="text" inputmode="numeric" autocomplete="off" required placeholder="0"><div class="num-words" id="paid_words"></div></div>
-          <div class="field"><label for="offer">الأوفر (جنيه)</label><input id="offer" type="text" inputmode="numeric" autocomplete="off" required placeholder="0"><div class="num-words" id="offer_words"></div></div>
-          <div class="field"><label for="total">التوتل (جنيه)</label><input id="total" type="text" inputmode="numeric" autocomplete="off" required placeholder="0"><div class="num-words" id="total_words"></div></div>
+          <div class="field num-field"><label for="area">المساحة (م²)</label><input id="area" type="text" inputmode="numeric" autocomplete="off" placeholder="مثال: 120"><div class="num-words" id="area_words"></div></div>
+          <div class="field num-field"><label for="paid">المدفوع (جنيه)</label><input id="paid" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><div class="num-words" id="paid_words"></div></div>
+          <div class="field num-field"><label for="offer">الأوفر (جنيه)</label><input id="offer" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><div class="num-words" id="offer_words"></div></div>
+          <div class="field num-field"><label for="total">التوتل (جنيه)</label><input id="total" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><div class="num-words" id="total_words"></div></div>
+
+          <div class="field full nums-toggle" id="numsToggleWrap" hidden>
+            <button type="button" class="softbtn" id="numsToggleBtn">✍️ أو اكتبهم بإيدك</button>
+          </div>
 
           <div class="field">
             <label>الغرف ✦</label>
@@ -2036,7 +2042,7 @@ body.is-locked .cmp-bar{display:none!important}
             </div>
           </div>
 
-          <div class="field"><label for="owner">رقم المالك (واتساب) 📱</label><input id="owner" type="tel" required placeholder="01xxxxxxxxx"></div>
+          <div class="field"><label for="owner">رقم المالك (واتساب) 📱</label><input id="owner" type="tel" placeholder="01xxxxxxxxx"></div>
 
           <div class="field full booking-group">
             <label style="color:#bae6fd;margin-bottom:8px">📅 تاريخ الحجز (السنة والشهر)</label>
@@ -2092,7 +2098,7 @@ body.is-locked .cmp-bar{display:none!important}
             <textarea class="ad-text-out" id="adPreviewText" rows="8" readonly></textarea>
           </div>
         </div>
-        <div class="formactions"><button class="primary" type="submit">حفظ الوحدة</button><button class="softbtn" type="button" id="cancelModal">إلغاء</button></div>
+        <div class="formactions"><button class="primary" type="submit" id="unitSubmitBtn">حفظ الوحدة</button><button class="softbtn" type="button" id="cancelModal">إلغاء</button></div>
       </div>
 
       <div class="status" id="status"></div>
@@ -2273,7 +2279,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797309087';
+const BUILD_ID = 'b1797309282';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2683,12 +2689,60 @@ async function finishFormUpload(unitId){
     renderFormPhoto();
     if(retry) retry.hidden = true;
     $('status').textContent = 'تم حفظ الوحدة ✓ وصورة الاستمارة اترفعت';
+    startFormStatusPolling(formUploadUnitId);
     setTimeout(closeModal, 600);
     return true;
   }
   if(retry) retry.hidden = false;
   $('status').textContent = 'الوحدة اتحفظت ✓ بس صورة الاستمارة ماترفعتش' + (up.message ? ' (' + up.message + ')' : '') + '. اضغط الزرار اللي تحت وجرّب ترفعها تاني.';
   return false;
+}
+
+/* صورة الاستمارة موجودة؟ نخبي الأرقام ونسيب زرار واحد "تم" */
+let numsExpanded = false;
+function setNumsCollapsed(collapsed){
+  numsExpanded = !collapsed;
+  document.querySelectorAll('#unitForm .num-field').forEach(f => { f.hidden = !!collapsed; });
+  const wrap = $('numsToggleWrap');
+  if(wrap) wrap.hidden = !collapsed;
+  const btn = $('unitSubmitBtn');
+  if(btn) btn.textContent = collapsed ? 'تم' : 'حفظ الوحدة';
+}
+
+/* بعد الرفع: نتابع حالة الاستمارة كل شوية، ولما تتقرأ نحدّث الكارت في مكانه */
+let formPollTimer = null;
+function stopFormPolling(){ if(formPollTimer){ clearTimeout(formPollTimer); formPollTimer = null; } }
+function startFormStatusPolling(unitId){
+  stopFormPolling();
+  const started = Date.now();
+  const LIMIT = 65000;
+  const tick = async () => {
+    formPollTimer = null;
+    if(Date.now() - started > LIMIT) return;
+    try{
+      const res = await fetch(API_BASE + '/api/units', { headers: unitsHeaders(), cache: 'no-store' });
+      if(res.ok){
+        const data = await res.json();
+        if(data && data.ok && Array.isArray(data.units)){
+          const fresh = data.units.find(x => String(x.id) === String(unitId));
+          if(fresh){
+            const before = units.find(x => String(x.id) === String(unitId)) || {};
+            const wasPending = !!before.formPending;
+            const idx = units.findIndex(x => String(x.id) === String(unitId));
+            units = idx >= 0 ? units.map(x => String(x.id) === String(unitId) ? fresh : x) : [fresh, ...units];
+            persist();
+            render();
+            if(wasPending && !fresh.formPending){
+              showNotice('الاستمارة اتقرت ✓ الأرقام ظهرت في الكارت.');
+              return;
+            }
+          }
+        }
+      }
+    }catch(_){}
+    formPollTimer = setTimeout(tick, 4000);
+  };
+  formPollTimer = setTimeout(tick, 4000);
 }
 
 function renderFormPhoto(){
@@ -3192,10 +3246,14 @@ if($('formPhotoInput')){
     formUploadUnitId = '';
     if($('formPhotoRetry')) $('formPhotoRetry').hidden = true;
     renderFormPhoto();
+    setNumsCollapsed(true);
   };
 }
 if($('formPhotoRemove')){
-  $('formPhotoRemove').onclick = () => { tempFormPhoto = ''; renderFormPhoto(); if($('formPhotoRetry')) $('formPhotoRetry').hidden = true; };
+  $('formPhotoRemove').onclick = () => { tempFormPhoto = ''; renderFormPhoto(); setNumsCollapsed(false); if($('formPhotoRetry')) $('formPhotoRetry').hidden = true; };
+}
+if($('numsToggleBtn')){
+  $('numsToggleBtn').onclick = () => setNumsCollapsed(false);
 }
 if($('formPhotoRetry')){
   $('formPhotoRetry').onclick = async () => {
@@ -3882,6 +3940,7 @@ function openModal(id = null){
   formUploadUnitId = '';
   if($('formPhotoRetry')) $('formPhotoRetry').hidden = true;
   renderFormPhoto();
+  setNumsCollapsed(false);
   syncUI('mTypeBoxes', 'data-type', modalType);
   syncUI('mRoomBoxes', 'data-rooms', modalRooms);
   syncUI('mYearBoxes', 'data-year', modalYear);
