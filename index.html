@@ -1078,6 +1078,11 @@ body.viewer-open{overflow:hidden}
 }
 
 
+.form-photo-field{margin-bottom:12px}
+.form-photo-field .upload-label{width:100%;justify-content:center}
+.form-photo-field .prev-item{width:96px;height:96px}
+.form-photo-hint{font-size:11px;color:var(--muted);margin-top:6px}
+.form-badge{display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:800;color:#bae6fd;border:1px solid rgba(56,189,248,.5);background:rgba(56,189,248,.14);border-radius:999px;padding:2px 8px}
 .paste-box{margin-bottom:12px}
 .paste-box textarea{
   width:100%;border:1px solid rgba(148,163,184,0.24);border-radius:10px;
@@ -1985,6 +1990,19 @@ body.is-locked .cmp-bar{display:none!important}
         <button type="button" class="softbtn paste-btn" id="parsePasteBtn">تعبئة الحقول من الرسالة</button>
       </div>
 
+      <div class="field form-photo-field">
+        <label for="formPhotoInput">صورة الاستمارة (اختياري)</label>
+        <label class="upload-label" for="formPhotoInput">📷 صوّر الاستمارة أو اختارها من الصور</label>
+        <input id="formPhotoInput" type="file" accept="image/*" style="display:none">
+        <div class="preview-list" id="formPhotoPreview" hidden>
+          <div class="prev-item" title="صورة الاستمارة">
+            <img id="formPhotoThumb" alt="معاينة صورة الاستمارة">
+            <button type="button" class="rm-file" id="formPhotoRemove" aria-label="شيل صورة الاستمارة">×</button>
+          </div>
+        </div>
+        <div class="form-photo-hint" id="formPhotoHint" hidden>الصورة بتترفع بعد حفظ الوحدة، وبتفضل مستنية لحد ما تتقرأ.</div>
+      </div>
+
       <div class="field">
         <label style="justify-content:flex-start;color:#bae6fd;font-size:14px;margin-bottom:8px">1. اختر نوع الوحدة أولاً:</label>
         <div class="choice-boxes-3" id="mTypeBoxes">
@@ -2078,6 +2096,7 @@ body.is-locked .cmp-bar{display:none!important}
       </div>
 
       <div class="status" id="status"></div>
+      <button type="button" class="softbtn" id="formPhotoRetry" hidden style="width:100%;margin-top:8px">🔄 إعادة رفع صورة الاستمارة</button>
     </form>
   </div>
 </div>
@@ -2254,7 +2273,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797307996';
+const BUILD_ID = 'b1797308555';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -2593,6 +2612,93 @@ let editingId = null, onlyFav = false;
 let filterYear = '', modalYear = '', modalType = '', modalRooms = '', modalQ = '';
 const expandedCards = new Set();
 let tempPhotos = [], tempDocs = [], photoIndices = {}, previewAdMode = 'short';
+/* صورة الاستمارة: بتترفع لوحدها وبعدها بتتحفظ مع الوحدة */
+let tempFormPhoto = '', editingFormPhoto = null;
+
+/* رفع صورة الاستمارة بعد ما الوحدة تتحفظ: POST /api/unit-form */
+const FORM_UPLOAD_PATH = '/api/unit-form';
+let formUploadUnitId = '';
+async function uploadUnitForm(unitId, dataUrl){
+  try{
+    const res = await apiCall(FORM_UPLOAD_PATH, { method: 'POST', write: true, body: { unit_id: String(unitId || ''), data: dataUrl } });
+    const d = res.data || {};
+    if((res.status === 200 || res.status === 201) && d.ok !== false) return { ok: true, unit: d.unit || null };
+    return { ok: false, message: apiError(d, '') };
+  }catch(_){ return { ok: false, message: '' }; }
+}
+
+/* تصغير/إعادة ترميز صورة الاستمارة لحد ما تبقى أقل من 5 ميجا والسيرفر يقبلها */
+function prepareFormImage(file){
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX_SIDE = 1800;              /* كفاية لقراءة الاستمارة */
+        const LIMIT = 4.6 * 1024 * 1024;    /* تحت حد السيرفر بـ5 ميجا */
+        let scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+        let quality = 0.9;
+        let out = '';
+        for(let attempt = 0; attempt < 5; attempt++){
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          out = canvas.toDataURL('image/jpeg', quality);
+          const bytes = Math.round((out.length - out.indexOf(',') - 1) * 3 / 4);
+          if(bytes <= LIMIT) break;
+          scale *= 0.8;
+          quality = Math.max(0.5, quality - 0.12);
+        }
+        resolve(out);
+      };
+      img.onerror = () => resolve('');
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+/* بعد حفظ الوحدة: ارفع الاستمارة، ولو فشلت سيب الزرار عشان يعيد الرفع من غير ما يعمل الوحدة تاني */
+async function finishFormUpload(unitId){
+  if(!tempFormPhoto){ return true; }
+  formUploadUnitId = String(unitId || '');
+  $('status').textContent = '⏳ جاري رفع صورة الاستمارة...';
+  const up = await uploadUnitForm(formUploadUnitId, tempFormPhoto);
+  const retry = $('formPhotoRetry');
+  if(up.ok){
+    if(up.unit){
+      const saved = up.unit;
+      const idx = units.findIndex(x => String(x.id) === String(saved.id));
+      units = idx >= 0 ? units.map(x => String(x.id) === String(saved.id) ? saved : x) : [saved, ...units];
+      persist(); render();
+    }
+    tempFormPhoto = '';
+    renderFormPhoto();
+    if(retry) retry.hidden = true;
+    $('status').textContent = 'تم حفظ الوحدة ✓ وصورة الاستمارة اترفعت';
+    setTimeout(closeModal, 600);
+    return true;
+  }
+  if(retry) retry.hidden = false;
+  $('status').textContent = 'الوحدة اتحفظت ✓ بس صورة الاستمارة ماترفعتش. اضغط الزرار اللي تحت وجرّب ترفعها تاني.';
+  return false;
+}
+
+function renderFormPhoto(){
+  const box = $('formPhotoPreview'), thumb = $('formPhotoThumb'), hint = $('formPhotoHint');
+  if(!box) return;
+  if(tempFormPhoto){
+    thumb.src = tempFormPhoto;
+    box.hidden = false;
+    if(hint) hint.hidden = false;
+  }else{
+    thumb.removeAttribute('src');
+    box.hidden = true;
+    if(hint) hint.hidden = true;
+  }
+}
 
 const fmt = n => Number(n || 0).toLocaleString('en-US');
 const digitsOnly = v => String(v == null ? '' : v).replace(/[^0-9]/g, '');
@@ -2991,6 +3097,31 @@ $('fileInput').onchange = async e => {
   e.target.value = '';
 };
 
+if($('formPhotoInput')){
+  $('formPhotoInput').onchange = async e => {
+    const f = (e.target.files || [])[0];
+    e.target.value = '';
+    if(!f) return;
+    const compressed = await prepareFormImage(f);
+    if(!compressed) return;
+    tempFormPhoto = compressed;
+    formUploadUnitId = '';
+    if($('formPhotoRetry')) $('formPhotoRetry').hidden = true;
+    renderFormPhoto();
+  };
+}
+if($('formPhotoRemove')){
+  $('formPhotoRemove').onclick = () => { tempFormPhoto = ''; renderFormPhoto(); if($('formPhotoRetry')) $('formPhotoRetry').hidden = true; };
+}
+if($('formPhotoRetry')){
+  $('formPhotoRetry').onclick = async () => {
+    if(!tempFormPhoto){ $('formPhotoRetry').hidden = true; return; }
+    $('formPhotoRetry').disabled = true;
+    await finishFormUpload(formUploadUnitId);
+    $('formPhotoRetry').disabled = false;
+  };
+}
+
 $('previewList').onclick = e => {
   const rp = e.target.closest('[data-rm-photo]');
   if(rp){ tempPhotos.splice(Number(rp.dataset.rmPhoto), 1); renderFilePreviews(); return; }
@@ -3155,6 +3286,7 @@ function cardHtml(u, mode){
      <div class="card-rooms-title">🛏️ ${esc(u.rooms ? `${u.rooms} غرف` : u.type)}</div>
      ${u.q ? `<span class="badge-q">${esc(u.q)}</span>` : ''}
      ${unitIsComplete(u) ? '' : '<span class="hidden-badge">مخفي عن الزوار</span>'}
+     ${u.formPending ? '<span class="form-badge" title="صورة الاستمارة مستنية تتقرأ">📄 استمارة للقراءة</span>' : ''}
      <button type="button" class="cmp-tick" data-cmp="${u.id}" aria-pressed="${compareIds.includes(String(u.id)) ? 'true' : 'false'}" title="${compareIds.includes(String(u.id)) ? 'شيل من المقارنة' : 'أضف للمقارنة'}" aria-label="${compareIds.includes(String(u.id)) ? 'شيل من المقارنة' : 'أضف للمقارنة'}"><span class="cmp-tick-ico">${compareIds.includes(String(u.id)) ? '✓' : '＋'}</span><span class="cmp-tick-lbl">قارن</span></button>
    </div>
 
@@ -3661,6 +3793,11 @@ function openModal(id = null){
   tempPhotos = u?.photos ? [...u.photos] : [];
   tempDocs = u?.docs ? [...u.docs] : [];
   renderFilePreviews();
+  editingFormPhoto = null;
+  tempFormPhoto = '';
+  formUploadUnitId = '';
+  if($('formPhotoRetry')) $('formPhotoRetry').hidden = true;
+  renderFormPhoto();
   syncUI('mTypeBoxes', 'data-type', modalType);
   syncUI('mRoomBoxes', 'data-rooms', modalRooms);
   syncUI('mYearBoxes', 'data-year', modalYear);
@@ -3717,6 +3854,12 @@ $('unitForm').onsubmit = async e => {
   if(saveBtn) saveBtn.disabled = false;
   if(!result.ok){
     $('status').textContent = result.message || 'مش قادر أحفظ الوحدة دلوقتي.';
+    return;
+  }
+  /* الوحدة اتحفظت — بعدها نرفع صورة الاستمارة لو كان اختار صورة */
+  if(tempFormPhoto){
+    const savedId = (result.unit && result.unit.id) ? result.unit.id : u.id;
+    await finishFormUpload(savedId);
     return;
   }
   $('status').textContent = 'تم حفظ الوحدة بنجاح ✓';
