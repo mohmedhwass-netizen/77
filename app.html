@@ -2290,7 +2290,7 @@ const API_BASE = 'https://hafz-chat.ffdogo56.workers.dev';
   }catch(_){}
 })();
 /* ===== تحديث ذاتي: لو فيه نسخة أحدث على السيرفر، الصفحة تنزّل نفسها مرة واحدة ===== */
-const BUILD_ID = 'b1797330500000';
+const BUILD_ID = 'b1797434700000';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -3158,6 +3158,26 @@ function copyShortAd(unit) {
         if(ok) showNotice('تم نسخ الإعلان المختصر بنجاح! 📋');
         else openDialog({ title: 'نص الإعلان', message: text, withInput: false, okText: 'حسناً', cancelText: 'إغلاق' });
     });
+}
+
+/* مشاركة تفاصيل الوحدة: شيت المشاركة بتاع الموبايل، ولو مش متاح يتنسخ النص ويظهر تنبيه */
+async function shareUnit(u, btn){
+  if(!u) return;
+  const text = buildAd(u, 'long');
+  const title = [u.type || 'شقة', u.area ? `${u.area} م²` : ''].filter(Boolean).join(' ') + ' — مدينة نور';
+  if(navigator.share){
+    try{
+      await navigator.share({ title, text });
+      return;
+    }catch(err){
+      /* المستخدم قفل الشيت بنفسه — مفيش حاجة تتعمل */
+      if(err && err.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyTextSafe(text);
+  showNotice(ok
+    ? 'تم نسخ تفاصيل الوحدة ✓ الصقها في واتساب أو أي مكان.'
+    : 'مش قادر أشارك دلوقتي. جرّب تاني.');
 }
 
 function buildAd(u, mode = 'short'){
